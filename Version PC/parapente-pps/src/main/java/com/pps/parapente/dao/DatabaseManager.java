@@ -12,7 +12,8 @@ import java.sql.Statement;
 
 /**
  * Gère la connexion à la base H2 embarquée, stockée en LOCAL dans un fichier
- * du dossier de données de l'utilisateur et aucune connexion internet n'est requise
+ * du dossier de données de l'utilisateur (voir DossierDonnees, issue #55). Aucune connexion internet n'est requise :
+ * cela répond à l'exigence "stockage des données en local en cas d'absence d'internet".
  */
 public final class DatabaseManager {
 
@@ -68,7 +69,7 @@ public final class DatabaseManager {
         return DossierDonnees.racine();
     }
 
-    /** URL de la base */
+    /** URL JDBC de la base ; barres obliques pour que H2 accepte aussi les chemins Windows */
     static String urlBase() {
         String chemin = DossierDonnees.fichier(DossierDonnees.NOM_BASE).toString().replace('\\', '/');
         return "jdbc:h2:file:" + chemin + ";AUTO_SERVER=TRUE";

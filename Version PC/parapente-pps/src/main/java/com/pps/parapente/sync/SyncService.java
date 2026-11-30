@@ -46,6 +46,21 @@ public class SyncService {
         this.client = new SupabaseClient(config.getUrl(), config.getCleAnon());
     }
 
+    /**
+     * Synchronisation automatique au démarrage
+     */
+    public static void recevoirAuDemarrageSiActive() {
+        SyncConfig config = SyncConfig.charger();
+        if (!config.estConfigure() || !config.isSyncAuto()) return;
+        try {
+            new SyncService(config).recevoirNouveautes();
+            config.setDerniereSync(java.time.LocalDateTime.now().format(SyncConfig.FORMAT_DATE));
+            config.sauvegarder();
+        } catch (Exception ignoree) {
+            // Échec silencieux
+        }
+    }
+
     /** Vérifie que l'URL et la clé permettent bien d'accéder à la base distante. */
     public void testerConnexion() throws Exception {
         client.recuperer("pilotes", "id");

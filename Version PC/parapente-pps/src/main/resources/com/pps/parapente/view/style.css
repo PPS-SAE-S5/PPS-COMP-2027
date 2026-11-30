@@ -254,3 +254,18 @@
     -fx-font-weight: bold;
     -fx-text-fill: #34495e;
 }
+
+/* Écran de chargement et message de démarrage */
+.etape-chargement {
+    -fx-font-size: 13px;
+    -fx-text-fill: #34495e;
+}
+
+.info-demarrage {
+    -fx-background-color: #fff4e5;
+    -fx-border-color: #f0ad4e;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12 8 12;
+    -fx-text-fill: #7a4a00;
+}

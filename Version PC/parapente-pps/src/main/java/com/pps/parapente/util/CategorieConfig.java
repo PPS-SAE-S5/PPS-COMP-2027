@@ -7,7 +7,6 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -17,7 +16,7 @@ import java.util.Properties;
  */
 public final class CategorieConfig {
 
-    private static final Path FICHIER = Paths.get("data", "categories.properties");
+    private static final Path FICHIER = DossierDonnees.fichier("categories.properties");
     private static final String CLE = "numeros.open";
 
     private static final String CONTENU_PAR_DEFAUT = """

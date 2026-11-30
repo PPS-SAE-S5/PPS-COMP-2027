@@ -1,5 +1,6 @@
 package com.pps.parapente.sync;
 
+import com.pps.parapente.util.DossierDonnees;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -8,19 +9,19 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * SyncConfig lit et écrit data/sync.properties, chemin relatif au dossier de travail (non modifiable).
- * Le test sauvegarde le fichier existant du développeur avant chaque cas et le remet en place ensuite :
- * la vraie configuration n'est jamais perdue.
+ * SyncConfig lit et écrit sync.properties dans le dossier de données (DossierDonnees).
+ * Avec Maven, ce dossier est target/donnees-test (propriété pps.dossier.donnees du pom.xml).
+ * Le test sauvegarde quand même le fichier existant avant chaque cas et le remet en place ensuite :
+ * lancé hors Maven, la vraie configuration n'est jamais perdue.
  */
 class SyncConfigTest {
 
-    private static final Path FICHIER = Paths.get("data", "sync.properties");
+    private static final Path FICHIER = DossierDonnees.fichier("sync.properties");
 
     private byte[] sauvegarde;
 

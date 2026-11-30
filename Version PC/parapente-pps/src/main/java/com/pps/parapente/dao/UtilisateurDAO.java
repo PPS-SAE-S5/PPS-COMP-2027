@@ -4,6 +4,7 @@ import com.pps.parapente.model.Role;
 import com.pps.parapente.model.Utilisateur;
 
 import java.sql.*;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -70,6 +71,75 @@ public class UtilisateurDAO {
             ps.setInt(1, id);
             ps.executeUpdate();
         }
+    }
+
+    /** Vrai si un compte porte cet identifiant, actif ou non */
+    public boolean existe(String identifiant) throws SQLException {
+        String sql = "SELECT 1 FROM utilisateurs WHERE LOWER(TRIM(identifiant)) = LOWER(TRIM(?))";
+        try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
+            ps.setString(1, identifiant);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    /** Identifiant et date de modification de chaque compte local */
+    public List<CompteLocal> listerPourVerification() throws SQLException {
+        List<CompteLocal> liste = new ArrayList<>();
+        try (Statement st = DatabaseManager.getConnection().createStatement();
+             ResultSet rs = st.executeQuery("SELECT id, identifiant, updated_at FROM utilisateurs")) {
+            while (rs.next()) {
+                Timestamp ts = rs.getTimestamp("updated_at");
+                liste.add(new CompteLocal(rs.getInt("id"), rs.getString("identifiant"), ts != null ? ts.toInstant() : null));
+            }
+        }
+        return liste;
+    }
+
+    /** Ajoute en local un compte lu en ligne, avec sa date de modification en ligne */
+    public void creerDepuisEnLigne(String identifiant, String motDePasseHache, Role role, boolean actif, Instant majLe)
+            throws SQLException {
+        String sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe, role, actif, updated_at) VALUES (?,?,?,?,?)";
+        try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
+            ps.setString(1, identifiant);
+            ps.setString(2, motDePasseHache);
+            ps.setString(3, role.name());
+            ps.setBoolean(4, actif);
+            ps.setTimestamp(5, Timestamp.from(majLe != null ? majLe : Instant.now()));
+            ps.executeUpdate();
+        }
+    }
+
+    /** Remplace mot de passe, rôle et statut d'un compte local par ceux lus en ligne */
+    public void mettreAJourDepuisEnLigne(int id, String motDePasseHache, Role role, boolean actif, Instant majLe)
+            throws SQLException {
+        String sql = "UPDATE utilisateurs SET mot_de_passe = ?, role = ?, actif = ?, updated_at = ? WHERE id = ?";
+        try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
+            ps.setString(1, motDePasseHache);
+            ps.setString(2, role.name());
+            ps.setBoolean(3, actif);
+            ps.setTimestamp(4, Timestamp.from(majLe != null ? majLe : Instant.now()));
+            ps.setInt(5, id);
+            ps.executeUpdate();
+        }
+    }
+
+    /** Compte local réduit à ce qui sert à le comparer avec la base en ligne */
+    public static final class CompteLocal {
+        private final int id;
+        private final String identifiant;
+        private final Instant majLe;
+
+        public CompteLocal(int id, String identifiant, Instant majLe) {
+            this.id = id;
+            this.identifiant = identifiant;
+            this.majLe = majLe;
+        }
+
+        public int getId() { return id; }
+        public String getIdentifiant() { return identifiant; }
+        public Instant getMajLe() { return majLe; }
     }
 
     private Utilisateur mapper(ResultSet rs) throws SQLException {

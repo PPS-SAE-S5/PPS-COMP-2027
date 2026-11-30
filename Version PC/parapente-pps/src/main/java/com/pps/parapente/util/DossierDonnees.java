@@ -9,12 +9,13 @@ import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 
 /**
- * Dossier des données locales de l'application :
+ * Dossier des données locales de l'application
  *
  * Emplacement indépendant de l'endroit où se trouve le .jar :
  * - Windows : %APPDATA%\PPS_local
  * - macOS : ~/Library/Application Support/PPS_local
  * - Linux : $XDG_DATA_HOME/PPS_local, ou ~/.local/share/PPS_local
+ *
  */
 public final class DossierDonnees {
 
@@ -82,8 +83,6 @@ public final class DossierDonnees {
 
     /**
      * Copie le contenu de l'ancien dossier dans le nouveau si le nouveau n'a pas encore de base
-     * Les fichiers déjà présents dans le nouveau dossier ne sont jamais écrasés
-     * Et les fichiers temporaires de H2 (.lock.db, .trace.db) ne sont pas copiés
      *
      * @return true si des données ont été reprises
      */

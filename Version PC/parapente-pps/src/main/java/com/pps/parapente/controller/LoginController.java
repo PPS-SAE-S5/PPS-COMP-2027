@@ -5,10 +5,15 @@ import com.pps.parapente.model.Role;
 import com.pps.parapente.model.Sponsor;
 import com.pps.parapente.model.Utilisateur;
 import com.pps.parapente.service.AuthService;
+import com.pps.parapente.service.AuthService.StatutConnexion;
+import com.pps.parapente.util.MessageDemarrage;
 import com.pps.parapente.util.SceneManager;
+import com.pps.parapente.util.SessionManager;
 import com.pps.parapente.util.SponsorConfig;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -27,6 +32,9 @@ public class LoginController {
     @FXML private TextField champIdentifiant;
     @FXML private PasswordField champMotDePasse;
     @FXML private Label labelErreur;
+    @FXML private Label labelInfo;
+    @FXML private Button boutonConnexion;
+    @FXML private Button boutonInvite;
     @FXML private VBox zoneSponsors;
     @FXML private FlowPane listeSponsors;
 
@@ -36,9 +44,21 @@ public class LoginController {
 
     private final AuthService authService = new AuthService();
 
+    static final String MESSAGE_COMPTE_HORS_LIGNE = "Ce compte n'a encore jamais été utilisé sur cet ordinateur. "
+            + "Une connexion Internet est nécessaire pour le charger depuis la base en ligne.";
+
     @FXML
     private void initialize() {
         afficherSponsors();
+        afficherMessageDemarrage();
+    }
+
+    /** Message de l'écran de chargement */
+    private void afficherMessageDemarrage() {
+        String message = MessageDemarrage.prendre();
+        labelInfo.setText(message);
+        labelInfo.setVisible(!message.isEmpty());
+        labelInfo.setManaged(!message.isEmpty());
     }
 
     /** Affiche les sponsors */
@@ -80,16 +100,46 @@ public class LoginController {
             return;
         }
 
-        try {
-            Optional<Utilisateur> utilisateur = authService.seConnecter(identifiant, motDePasse);
-            if (utilisateur.isPresent()) {
-                ouvrirPageAccueil(utilisateur.get());
-            } else {
-                afficherErreur("Identifiant ou mot de passe incorrect.");
+        // En arrière-plan : un compte absent de cet ordinateur est cherché dans la base en ligne
+        definirAttente(true);
+        Thread tache = new Thread(() -> {
+            StatutConnexion statut;
+            String erreur = null;
+            try {
+                statut = authService.connecterAvecChargement(identifiant, motDePasse);
+            } catch (SQLException e) {
+                statut = null;
+                erreur = "Erreur d'accès à la base locale : " + MessageErreurUtil.traduire(e);
+            } catch (RuntimeException e) {
+                statut = null;
+                erreur = "Erreur pendant la connexion : " + MessageErreurUtil.traduire(e);
             }
-        } catch (SQLException e) {
-            afficherErreur("Erreur d'accès à la base locale : " + MessageErreurUtil.traduire(e));
+            StatutConnexion resultat = statut;
+            String messageErreur = erreur;
+            Platform.runLater(() -> terminerConnexion(resultat, messageErreur));
+        }, "connexion");
+        tache.setDaemon(true);
+        tache.start();
+    }
+
+    private void terminerConnexion(StatutConnexion statut, String erreurBase) {
+        definirAttente(false);
+        if (erreurBase != null) {
+            afficherErreur(erreurBase);
+        } else if (statut == StatutConnexion.CONNECTE) {
+            ouvrirPageAccueil(SessionManager.getUtilisateurConnecte());
+        } else if (statut == StatutConnexion.COMPTE_A_CHARGER_HORS_LIGNE) {
+            afficherErreur(MESSAGE_COMPTE_HORS_LIGNE);
+        } else {
+            afficherErreur("Identifiant ou mot de passe incorrect.");
         }
+    }
+
+    /** Pendant la connexion : boutons désactivés, pour éviter un double clic */
+    private void definirAttente(boolean attente) {
+        boutonConnexion.setDisable(attente);
+        boutonInvite.setDisable(attente);
+        boutonConnexion.setText(attente ? "Connexion…" : "Se connecter");
     }
 
     @FXML
@@ -107,7 +157,7 @@ public class LoginController {
         }
     }
 
-    /** Le pilote arrive directement sur le classement ; les autres rôles sur le tableau de bord. */
+    /** Le pilote arrive directement sur le classement et les autres rôles sur le tableau de bord. */
     private void ouvrirPageAccueil(Utilisateur utilisateur) {
         if (utilisateur.getRole() == Role.PILOTE) {
             SceneManager.naviguerVers("classement.fxml", "Classement général");

@@ -18,6 +18,9 @@
             <!-- Nom de l'édition, mettre @edition  -->
             <Label text="PPS - édition Été 2027" style="-fx-text-fill: #7f8c8d;"/>
 
+            <!-- Message de l'écran de chargement, ex. base en ligne injoignable (issue #56) -->
+            <Label fx:id="labelInfo" styleClass="info-demarrage" wrapText="true" maxWidth="340" managed="false" visible="false"/>
+
             <VBox spacing="10" styleClass="carte-menu" maxWidth="340">
                 <Label text="Identifiant" styleClass="champ-formulaire"/>
                 <TextField fx:id="champIdentifiant" promptText="ex: Benevole01Adam"/>
@@ -27,9 +30,9 @@
 
                 <Label fx:id="labelErreur" styleClass="erreur" wrapText="true" managed="false" visible="false"/>
 
-                <Button text="Se connecter" styleClass="bouton-principal" maxWidth="Infinity" onAction="#seConnecter"/>
+                <Button fx:id="boutonConnexion" text="Se connecter" styleClass="bouton-principal" maxWidth="Infinity" onAction="#seConnecter"/>
 
-                <Button text="Non, je veux uniquement suivre le classement" styleClass="bouton-secondaire" maxWidth="Infinity" onAction="#etreInvite"/>
+                <Button fx:id="boutonInvite" text="Non, je veux uniquement suivre le classement" styleClass="bouton-secondaire" maxWidth="Infinity" onAction="#etreInvite"/>
                 <!-- <Label text="Compte par défaut pour l'instant : admin / admin123" style="-fx-text-fill:#95a5a6; -fx-font-size:11px;"/> -->
             </VBox>
         </VBox>
