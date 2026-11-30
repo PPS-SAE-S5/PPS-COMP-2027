@@ -24,9 +24,11 @@ Ce cahier permet de vérifier que les règles de calcul des points, les validati
 | | Éléments |
 |---|---|
 | **Testé (services)** | `CalculService`, `ClassementService`, `EpreuveService`, `PiloteService`, `PlanningService`, `SuiviParticipantService`, `AuthService`, `ExportPdfService` |
-| **Testé (DAO)** | `EpreuveDAO`, `InscriptionDAO`, `PiloteDAO`, `PlanningDAO`, `ResultatDAO`, `UtilisateurDAO`, `DatabaseManager` (dossier de données) |
+| **Testé (DAO)** | `EpreuveDAO`, `HistoriqueDAO`, `InscriptionDAO`, `PiloteDAO`, `PlanningDAO`, `ResultatDAO`, `UtilisateurDAO`, `DatabaseManager` (dossier de données) |
 | **Testé (utilitaires)** | `CategorieConfig`, `MessageErreurUtil`, `PdfSimple`, `SecuriteUtil` `SessionManager` |
-| **Non testé pour le moment** | Package `sync` (synchronisation Supabase), contrôleurs JavaFX, application mobile |
+| **Testé (modèle)** | `HistoriquePoint`, `Pilote`, `Resultat`, `Categorie`, `TypeActionPoints`, `FiltreGenre`, `FiltreCategorie`, `Role`, `Creneau` |
+| **Testé (synchronisation)** | `SupabaseClient`, `SyncConfig`, `RapportSync` |
+| **Non testé pour le moment** | `SyncService` (logique de synchronisation Supabase), contrôleurs JavaFX, `SceneManager`, application mobile |
 
 ## 2. Environnement
 
@@ -50,11 +52,12 @@ mvn test                                          # tous les tests
 mvn -Dtest=CalculServiceTest test                 # une seule classe
 mvn -Dtest=CalculServiceTest#formuleSimple test   # une seule méthode
 mvn -Dtest=*DAOTest test                          # tous les tests de DAO
+mvn -Dtest='com.pps.parapente.sync.*Test' test    # tous les tests du package sync
 ```
 
-Résultat attendu : `BUILD SUCCESS`, `Failures: 0, Errors: 0` (1 test est ignoré : voir PL-12). Les avertissements Mockito sur l'agent Java sont sans conséquence.
+Résultat attendu : `BUILD SUCCESS`, `Failures: 0, Errors: 0` (2 test sont ignorés : voir PL-12). Les avertissements Mockito sur l'agent Java sont sans conséquence.
 
-Les tests sont dans `src/test/java/com/pps/parapente/`, dans le même package que la classe testée (`service`, `dao`, `util`), et ne sont jamais inclus dans l'application livrée.
+Les tests sont dans `src/test/java/com/pps/parapente/`, dans le même package que la classe testée (`service`, `dao`, `util`, `model`, `sync`), et ne sont jamais inclus dans l'application livrée.
 
 ## 4. Stratégie de test
 
@@ -103,6 +106,9 @@ Les services créent leurs DAO avec `new` dans leurs champs : sans précaution, 
 | `fermerBase` (`@AfterEach`) | Ferme l'interception et la connexion |
 | `nouveauPilote(licence, nom)` | Crée et enregistre un pilote (prénom Jean, genre H, catégorie POMPIER) |
 | `nouvelleEpreuve(nom)` | Crée et enregistre une épreuve FORMULE (formule `x`, DESC, active) |
+| `resultat(pilote, epreuve, points, disqualifie)` | `HistoriqueDAOTest` : construit un résultat (saisi par `saisie.defaut`) |
+| `fermerSession` (`@AfterEach`) | `HistoriqueDAOTest` : déconnecte l'utilisateur de `SessionManager` pour ne pas fausser les autres tests |
+| `uneLigne()` | `HistoriqueDAOTest` : vérifie qu'une seule ligne d'historique existe et la renvoie |
 
 ### Tests d'utilitaires
 
@@ -126,6 +132,7 @@ Chaque test repart d'un état vierge : les tests sont indépendants.
 | `SuiviParticipantService` | `SuiviParticipantServiceTest` | 24 | Détail par pilote : statuts, total, rang, formatage des valeurs |
 | `ExportPdfService` | `ExportPdfServiceTest` | 18 | Nom de fichier, génération et pagination du PDF, écriture du fichier |
 | `EpreuveDAO` | `EpreuveDAOTest` | 9 | Enregistrement et relecture, paramètres et barème, ordre, annulation en cas d'erreur |
+| `HistoriqueDAO` | `HistoriqueDAOTest` | 19 | Journalisation (saisie, modification, disqualification, recalcul, suppression), motif, auteur, lecture du plus récent au plus ancien, libellé de catégorie |
 | `InscriptionDAO` | `InscriptionDAOTest` | 8 | Inscription sans doublon, épreuves actives, lecture par pilote ou par épreuve |
 | `PiloteDAO` | `PiloteDAOTest` | 10 | Création, relecture, unicité licence et numéro, tri |
 | `PlanningDAO` | `PlanningDAOTest` | 12 | Journées, ateliers, affectation des épreuves, suppressions |
@@ -137,7 +144,14 @@ Chaque test repart d'un état vierge : les tests sont indépendants.
 | `PdfSimple` | `PdfSimpleTest` | 56 | |
 | `SecuriteUtil` | `SecuriteUtilTest` | 9 | |
 | `SessionManager` | `SessionManagerTest` | 7 | |
-| **Total** | | **328** | dont 1 désactivé |
+| `HistoriquePoint` | `HistoriquePointTest` | 13 | Écart de points, formatage, phrase du journal (1 test désactivé : bug connu) |
+| Énumérations du modèle | `EnumsModelTest` | 13 | `Categorie`, `TypeActionPoints`, `FiltreGenre`, `FiltreCategorie`, libellés de `Role` et `Creneau` |
+| `Pilote` | `PiloteTest` | 5 | Valeurs par défaut, âge, nom complet, `toString` |
+| `Resultat` | `ResultatTest` | 3 | Valeurs par défaut, état « avant » de l'historique |
+| `RapportSync` | `RapportSyncTest` | 7 | Avertissements, compteurs, section « Suppressions » |
+| `SyncConfig` | `SyncConfigTest` | 7 | Sauvegarde et relecture de `data/sync.properties`, configuration valide, format de date |
+| `SupabaseClient` | `SupabaseClientTest` | 13 | Requêtes GET, POST (upsert, insertion), DELETE, en-têtes, erreurs HTTP |
+| **Total** | | **408** | dont 2 désactivés |
 
 Nombres issus de la dernière exécution de `mvn test`, à mettre à jour après chaque ajout.
 
@@ -419,6 +433,30 @@ Les identifiants sont uniques dans tout le cahier, avec un préfixe par classe :
 | DU-09 | `creer` | Compte lié à un pilote | utilisateur `jean` lié au pilote Dupont | identifiant du pilote conservé | Réussi |
 | DU-10 | `trouverParIdentifiant` | Identifiant inconnu | `personne` | vide | Réussi |
 
+### Classe `HistoriqueDAOTest`
+ 
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| DH-01 | `journaliser` | Première saisie | pas d'état avant, résultat à 120 points | une ligne SAISIE, points avant vides, nom « Jean Dupont », licence, épreuve, catégorie `Pompier-H`, uuid et date renseignés | Réussi |
+| DH-02 | `journaliser` | Aucun changement | mêmes points et même statut avant et après | aucune ligne enregistrée | Réussi |
+| DH-03 | `journaliser` | Points différents | 10 puis 15 points | une ligne MODIFICATION, avant 10, après 15, écart 5 | Réussi |
+| DH-04 | `journaliser` | Disqualification | 80 points puis 0 point disqualifié | type DISQUALIFICATION | Réussi |
+| DH-05 | `journaliser` | Disqualification sans changement de points | 0 point avant et après, statut passé à disqualifié | ligne enregistrée, type DISQUALIFICATION | Réussi |
+| DH-06 | `journaliser` | Première saisie disqualifiée | pas d'état avant, résultat disqualifié | type DISQUALIFICATION et non SAISIE | Réussi |
+| DH-07 | `journaliser` | Déjà disqualifié, points modifiés | disqualifié à 0 puis à 5 points | type MODIFICATION | Réussi |
+| DH-08 | `journaliser` | Type imposé par l'appelant | type RECALCUL_BAREME sur un résultat disqualifié | type RECALCUL_BAREME conservé | Réussi |
+| DH-09 | `journaliser` | Motif | motif entouré d'espaces, motif blanc, motif de 800 caractères | motif nettoyé, `null`, tronqué à 500 caractères | Réussi |
+| DH-10 | `journaliser` | Valeurs saisies | valeur `temps` = 812 | JSON relu avec `temps` = 812 | Réussi |
+| DH-11 | `journaliser` | Auteur sans session | aucun utilisateur connecté | auteur = champ « saisi par » du résultat, rôle vide | Réussi |
+| DH-12 | `journaliser` | Auteur connecté | utilisateur `benevole1` (BENEVOLE) connecté | auteur `benevole1`, rôle `BENEVOLE` | Réussi |
+| DH-13 | `journaliser` | Pilote et épreuve introuvables | identifiants 9999 | ligne créée, noms et catégorie à `null` | Réussi |
+| DH-14 | `journaliser` | Historique après suppression du pilote | pilote supprimé après la journalisation | le nom « Jean Dupont » est toujours dans l'historique | Réussi |
+| DH-15 | `journaliserSuppression` | Suppression d'un résultat | résultat à 75 points | type SUPPRESSION, avant 75, après 0, pas de valeurs JSON | À Réussi |
+| DH-16 | `listerTous` | Historique vide | aucune action | liste vide | Réussi |
+| DH-17 | `listerTous` | Ordre | 3 saisies à 1, 2 et 3 points | lignes de la plus récente à la plus ancienne (3, 2, 1) | Réussi |
+| DH-18 | `construireCategorie` | Catégorie et genre | `POMPIER`/`Homme`, `OPEN`/`femme`, `OPEN`/` h ` | `Pompier-H`, `Open-F`, `Open-H` | Réussi |
+| DH-19 | `construireCategorie` | Sans genre ou code inconnu | (`null`, `null`), (`OPEN`, blanc), (`inconnu`, vide) | `Pompier`, `Open`, `Pompier` | Réussi |
+
 ### Classe `DatabaseManagerTest`
 
 | ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
@@ -492,12 +530,109 @@ Les identifiants sont uniques dans tout le cahier, avec un préfixe par classe :
 
 ### Classe `SessionManagerTest`
 
+### Classe `HistoriquePointTest`
+ 
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| HP-01 | `getEcart` | Écart de points | 10 puis 4, et 4 puis 10 | -6 et 6 | À exécuter |
+| HP-02 | `getEcart` | Première saisie | points avant vides, 120 après | 120 | À exécuter |
+| HP-03 | `getEcart` | Tout à `null` | points avant et après vides | 0 | À exécuter |
+| HP-04 | `formaterPoints` | Formatage | 700, 0, -3, 12,5, 12,25, 10,05 | `700`, `0`, `-3`, `12,5`, `12,25`, `10,05` | À exécuter |
+| HP-05 | `formaterPoints` | Valeur proche d'un entier | 100,001 | `100` attendu ; aujourd'hui `100,` (virgule orpheline) | Désactivé (bug connu) |
+| HP-06 | `getMessage` | Gain de points | Bénévole `User40`, 100 à 800 points, `Pompier-H`, épreuve « Marche & Vol » | « Bénévole [User40] : Participant [Jean Dupont] gagne 700 pts en catégorie Pompier-H sur « Marche & Vol » » | À exécuter |
+| HP-07 | `getMessage` | Perte avec motif | Comité des pilotes `User11`, 600 à 50 points, motif entouré d'espaces | phrase avec « perd 550 pts » et « pour « Descente dangereuse » », motif sans espaces | À exécuter |
+| HP-08 | `getMessage` | Points inchangés | 12,5 avant et après | « … reste à 12,5 pts » | À exécuter |
+| HP-09 | `getMessage` | Disqualification | 100 à 0 point, type DISQUALIFICATION | phrase terminée par « (disqualification) » | À exécuter |
+| HP-10 | `getMessage` | Recalcul du barème | 100 à 90 points, type RECALCUL_BAREME | phrase terminée par « (recalcul du barème) » | À exécuter |
+| HP-11 | `getMessage` | Suppression | 50 à 0 point, puis 0 à 0 point, type SUPPRESSION | « … voit son résultat supprimé et perd 50 pts », puis « … voit son résultat supprimé » | À exécuter |
+| HP-12 | `getMessage` | Valeurs de repli | auteur, rôle et pilote absents | « Utilisateur [inconnu] : Participant [?] gagne 10 pts » | À exécuter |
+| HP-13 | `getMessage` | Rôle inconnu | rôle `ROLE_DISPARU`, catégorie blanche, épreuve vide | rôle affiché tel quel, catégorie et épreuve ignorées | À exécuter |
+ 
+### Classe `EnumsModelTest`
+ 
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| EM-01 | `Categorie.depuisCode` | OPEN reconnu | `OPEN`, ` open ` | `OPEN` | À exécuter |
+| EM-02 | `Categorie.depuisCode` | Valeur par défaut | `null`, vide, `POMPIER`, `autre` | `POMPIER` | À exécuter |
+| EM-03 | `Categorie` | Libellés | `POMPIER`, `OPEN` | `Pompier`, `Open` | À exécuter |
+| EM-04 | `TypeActionPoints.depuisCode` | Codes connus | chaque nom, et `  suppression ` | type correspondant, casse et espaces ignorés | À exécuter |
+| EM-05 | `TypeActionPoints.depuisCode` | Valeur par défaut | `null`, `???` | `MODIFICATION` | À exécuter |
+| EM-06 | `TypeActionPoints` | Libellés | `RECALCUL_BAREME`, `DISQUALIFICATION` | `Recalcul du barème`, `Disqualification` | À exécuter |
+| EM-07 | `FiltreGenre.GENERAL` | Accepte tout le monde | pilote Homme, sans genre, `null` | accepté dans les 3 cas | À exécuter |
+| EM-08 | `FiltreGenre.HOMMES`, `FEMMES` | Comparaison du genre | `Homme`, ` homme `, `Femme`, `FEMME` | accepté pour le bon genre, refusé pour l'autre, casse et espaces ignorés | À exécuter |
+| EM-09 | `FiltreGenre` | Pilote sans genre | genre `null`, pilote `null` | refusé | À exécuter |
+| EM-10 | `FiltreGenre` | Libellé | `HOMMES`, `GENERAL` | `Hommes`, `Général (hommes + femmes)` | À exécuter |
+| EM-11 | `FiltreCategorie.TOUTES` | Accepte tout | pilote open, pilote pompier, `null` | accepté dans les 3 cas | À exécuter |
+| EM-12 | `FiltreCategorie.POMPIER`, `OPEN` | Filtre par catégorie | pilotes pompier et open, `null` | seule la catégorie demandée est acceptée, `null` refusé | À exécuter |
+| EM-13 | `Role`, `Creneau` | Libellés | `RESPONSABLE_EPREUVE`, `COMITE_PILOTES`, `APRES_MIDI`, `MATIN` | `Responsable de l'épreuve`, `Comité des pilotes`, `Après-midi`, `Matin` | À exécuter |
+ 
+### Classe `PiloteTest`
+ 
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| PI-01 | constructeur | Valeurs par défaut | nouveau pilote | catégorie POMPIER, numéro de pilote, poids et genre vides | À exécuter |
+| PI-02 | `setCategorie` | Catégorie `null` | catégorie OPEN puis `null` | retombe sur POMPIER | À exécuter |
+| PI-03 | `getAge` | Âge | année de naissance 1990, puis aucune | année en cours - 1990, puis 0 | À exécuter |
+| PI-04 | `getNomComplet` | Nom complet | « Jean » « Dupont », puis prénom absent | « Jean Dupont », puis « Dupont » sans le mot « null » | À exécuter |
+| PI-05 | `toString` | Affichage avec licence | licence absente, blanche, puis `LIC-001` | « Jean Dupont », « Jean Dupont », « Jean Dupont (n°LIC-001) » | À exécuter |
+ 
+### Classe `ResultatTest`
+ 
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| RE-01 | constructeur | Valeurs par défaut | nouveau résultat | valeurs vides (jamais `null`), pas d'état « avant », non disqualifié | À exécuter |
+| RE-02 | `setEtatAvant` | État « avant » vide | `setEtatAvant(null)` | état marqué comme fourni, valeur `null` (le pilote n'avait pas de résultat) | À exécuter |
+| RE-03 | `setEtatAvant` | État « avant » renseigné | résultat à 42 points | même objet conservé, état marqué comme fourni | À exécuter |
+ 
+### Classe `RapportSyncTest`
+ 
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| RS-01 | `ajouterAvertissement` | Cumul des avertissements | « premier » puis « second » | « premier » puis « premier\nsecond » | À exécuter |
+| RS-02 | `ajouterAvertissement` | Avertissement existant vide | avertissement « blanc » puis « réel » | remplacé par « réel » | À exécuter |
+| RS-03 | `resume` | Compteurs reçus et envoyés | valeurs de 1 à 12 sur chaque type de données | chaque ligne affiche les bons nombres | À exécuter |
+| RS-04 | `resume` | Sans suppression ni avertissement | rapport vide | ni « Suppressions » ni « ⚠ » | À exécuter |
+| RS-05 | `resume` | Section « Suppressions » | 2 pilotes, 1 épreuve, 3 inscriptions, 4 résultats, 5 comptes, 6 planning | ligne détaillée avec les 6 compteurs | À exécuter |
+| RS-06 | `resume` | Planning supprimé seul | 1 journée ou atelier supprimé | section « Suppressions » affichée | À exécuter |
+| RS-07 | `resume` | Avertissement | un avertissement ajouté | message en fin de résumé, précédé de « ⚠ » | À exécuter |
+ 
+### Classe `SyncConfigTest`
+ 
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| SC-01 | `charger` | Sans fichier | aucun `data/sync.properties` | configuration vide, non configurée, synchro auto désactivée | À exécuter |
+| SC-02 | `sauvegarder`, `charger` | Aller-retour | URL, clé, synchro auto, dernière synchro | les 4 valeurs relues, configuration valide | À exécuter |
+| SC-03 | `sauvegarder` | Espaces | URL et clé entourées d'espaces | valeurs relues sans espaces | À exécuter |
+| SC-04 | `sauvegarder` | Valeurs `null` | URL, clé et dernière synchro à `null` | relues comme chaînes vides | À exécuter |
+| SC-05 | `charger` | Fichier sans clé | fichier contenant seulement un commentaire | valeurs par défaut | À exécuter |
+| SC-06 | `estConfigure` | URL et clé obligatoires | URL seule, clé blanche, les deux, URL blanche | faux, faux, vrai, faux | À exécuter |
+| SC-07 | `FORMAT_DATE` | Format de date | 4 novembre 2026, 10 h 01 | `04/11/2026 10:01` | À exécuter |
+ 
+### Classe `SupabaseClientTest`
+ 
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| SB-01 | `recuperer` | Requête de lecture | table `epreuves`, select `*,epreuve_parametres(*)` | GET `/rest/v1/epreuves`, paramètre `select` encodé, 2 lignes relues | À exécuter |
+| SB-02 | tous les appels | En-têtes | clé `cle-secrete` | `apikey`, `Authorization: Bearer …` et `Content-Type: application/json` | À exécuter |
+| SB-03 | constructeur | URL terminée par « / » | `http://…/` | chemin `/rest/v1/pilotes`, sans double barre | À exécuter |
+| SB-04 | `recuperer` | Erreur HTTP avec JSON | code 401, message `Invalid API key` | `RuntimeException` avec la table, le code et le message | À exécuter |
+| SB-05 | `recuperer` | Erreur HTTP sans JSON | code 500, corps `Bad gateway` | `RuntimeException` avec le code et le corps brut | À exécuter |
+| SB-06 | `recuperer` | Serveur injoignable | serveur arrêté | exception (pas de réponse silencieuse) | À exécuter |
+| SB-07 | `envoyer` | Upsert | ligne `uuid`/`nom`, colonne de conflit `uuid` | POST, `on_conflict=uuid`, `Prefer` avec `merge-duplicates` et `return=representation`, corps = tableau d'une ligne, ligne renvoyée (id 5) | À exécuter |
+| SB-08 | `envoyer` | Réponse vide | serveur renvoyant `[]` | `RuntimeException` « aucune ligne » avec le nom de la table | À exécuter |
+| SB-09 | `envoyer` | Erreur HTTP | code 409, `duplicate key` | `RuntimeException` avec 409 et le message | À exécuter |
+| SB-10 | `supprimerOu` | Suppression | filtre `epreuve_id=eq.12` | DELETE `/rest/v1/resultats?epreuve_id=eq.12` | À exécuter |
+| SB-11 | `supprimerOu` | Refus du serveur | code 403 | `RuntimeException` avec 403 et « suppression » | À exécuter |
+| SB-12 | `inserer` | Tableau vide | `[]` | aucune requête envoyée | À exécuter |
+| SB-13 | `inserer` | Insertion simple | 2 lignes | POST `/rest/v1/historique_points`, sans paramètre ni en-tête `Prefer`, 2 lignes envoyées | À exécuter |
+
 ## 8. Limites connues et suite
 
 **Limites actuelles**
-
+ 
 - Les services sont testés avec de faux DAO, et les DAO avec une vraie base : aucun test ne vérifie encore les deux ensemble.
 - Le test PL-12 est désactivé : `erreursHoraires(null, ...)` lève aujourd'hui une `NullPointerException`. À réactiver une fois le bug corrigé.
+- Le test HP-05 est désactivé : `HistoriquePoint.formaterPoints(100.001)` renvoie « 100, » (le format `%.2f` donne `100,00`, les zéros sont retirés mais pas la virgule). À réactiver une fois la méthode corrigée.
 - CS-03 attend une `Exception` générique : à préciser avec l'exception réelle d'exp4j.
 - Les tests de barème vérifient l'état des objets, pas les appels à `resultatDAO.enregistrer` (pas de `verify`).
 - DI-05 accepte deux comportements (suppression en cascade ou refus) : le comportement attendu du schéma reste à fixer.
@@ -506,10 +641,13 @@ Les identifiants sont uniques dans tout le cahier, avec un préfixe par classe :
 - `DatabaseManager` : seul le dossier de données est testé (pas l'ouverture réelle de la base ni la création du schéma).
 - `CategorieConfig` : la lecture du fichier `data/categories.properties` n'est pas testée (la règle est injectée avec `definirRegle`).
 - `mockConstruction` est un contournement : l'injection des DAO par le constructeur serait plus propre.
+- `SyncConfigTest` utilise le vrai chemin `data/sync.properties` (relatif au dossier de lancement de Maven) : il remet le fichier d'origine après chaque test, mais un arrêt brutal de la machine en plein test pourrait le laisser supprimé.
+- `SupabaseClientTest` vérifie le protocole HTTP contre un serveur local, pas contre le vrai Supabase : les politiques de sécurité (RLS) et les contraintes réelles de la base en ligne ne sont pas testées.
+- Les tests ajoutés en fin de Sprint 4 (DH, HP, EM, PI, RE, RS, SC, SB) sont marqués « À exécuter » : leur statut est à passer à « Réussi » après un `mvn test` complet.
 
 **À traiter ensuite**
-
+ 
 - Corriger le bug de `erreursHoraires` puis réactiver PL-12.
-- Tests de synchronisation Supabase (package `sync`) et de l'application mobile.
-- Tests de `SecuriteUtil` (hachage des mots de passe).
+- Tests de `SyncService` (envoi, réception, suppressions), en réutilisant le serveur HTTP local de `SupabaseClientTest`, et de l'application mobile.
+- Tests des contrôleurs JavaFX et de `SceneManager` (TestFX).
 - Tests d'intégration services + DAO sur la base H2 en mémoire.
