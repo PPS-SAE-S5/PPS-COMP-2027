@@ -9,7 +9,6 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -19,10 +18,10 @@ import java.util.Optional;
  */
 public final class SponsorConfig {
 
-    public static final Path FICHIER = Paths.get("data", "sponsors.csv");
-    public static final Path DOSSIER_LOGOS = Paths.get("data", "sponsors");
+    public static final Path FICHIER = DossierDonnees.fichier("sponsors.csv");
+    public static final Path DOSSIER_LOGOS = DossierDonnees.fichier("sponsors");
 
-    /** Logos livrés dans le .jar, utilisés quand data/sponsors/ ne contient pas le fichier */
+    /** Logos livrés dans le .jar, utilisés quand le dossier sponsors/ des données ne contient pas le fichier */
     private static final String RESSOURCES_LOGOS = "/com/pps/parapente/sponsors/";
 
     private static final Charset WINDOWS_1252 = Charset.forName("windows-1252");

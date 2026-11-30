@@ -1,22 +1,23 @@
 package com.pps.parapente.sync;
 
+import com.pps.parapente.util.DossierDonnees;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.format.DateTimeFormatter;
 import java.util.Properties;
 
 /**
- * Paramètres de connexion à Supabase, enregistrés dans data/sync.properties
+ * Paramètres de connexion à Supabase, enregistrés dans sync.properties du dossier de données
  * (à côté de la base locale). Volontairement hors du code source : le club peut
  * changer d'URL/clé sans recompiler l'application, et sans mettre la clé dans le dépôt Git.
  */
 public class SyncConfig {
 
-    private static final Path FICHIER = Paths.get("data", "sync.properties");
+    private static final Path FICHIER = DossierDonnees.fichier("sync.properties");
     public static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private String url = "";

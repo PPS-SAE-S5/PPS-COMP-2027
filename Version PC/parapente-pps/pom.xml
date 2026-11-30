@@ -94,13 +94,15 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- Version explicite de Surefire (JUnit 5) + agent Mockito pour mockConstruction sur JDK 21+ -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.5</version>
                 <configuration>
                     <argLine>-javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
+                    <systemPropertyVariables>
+                        <pps.dossier.donnees>${project.build.directory}/donnees-test</pps.dossier.donnees>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
             <plugin>

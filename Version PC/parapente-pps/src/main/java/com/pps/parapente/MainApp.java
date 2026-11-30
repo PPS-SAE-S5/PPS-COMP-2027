@@ -11,7 +11,8 @@ import java.time.LocalDateTime;
 
 /**
  * Point d'entrée de l'application - Gestion du Championnat de France Pompiers de Parapente.
- * Données stockées EN LOCAL (base H2 fichier dans ./data), utilisable sans connexion internet.
+ * Données stockées EN LOCAL (base H2 fichier dans le dossier de données de l'utilisateur,
+ * %APPDATA%\PPS_local sous Windows : voir DossierDonnees), utilisable sans connexion internet.
  */
 public class MainApp extends Application {
 
