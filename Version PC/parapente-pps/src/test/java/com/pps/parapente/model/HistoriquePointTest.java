@@ -1,11 +1,9 @@
-package com.pps.parapente.dao;
+package com.pps.parapente.model;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.pps.parapente.model.HistoriquePoint;
-import com.pps.parapente.model.TypeActionPoints;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

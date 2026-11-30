@@ -1,15 +1,7 @@
-package com.pps.parapente.dao;
+package com.pps.parapente.model;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import com.pps.parapente.model.Categorie;
-import com.pps.parapente.model.Creneau;
-import com.pps.parapente.model.FiltreCategorie;
-import com.pps.parapente.model.FiltreGenre;
-import com.pps.parapente.model.Pilote;
-import com.pps.parapente.model.Role;
-import com.pps.parapente.model.TypeActionPoints;
 
 import static org.junit.jupiter.api.Assertions.*;
 
