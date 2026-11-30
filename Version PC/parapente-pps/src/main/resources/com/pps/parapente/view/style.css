@@ -242,3 +242,15 @@
     -fx-text-fill: #566779;
     -fx-font-size: 12px;
 }
+
+/* Sponsors sur l'écran de connexion */
+.titre-sponsors {
+    -fx-font-size: 12px;
+    -fx-text-fill: #7f8c8d;
+}
+
+.nom-sponsor {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #34495e;
+}

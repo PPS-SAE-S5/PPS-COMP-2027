@@ -7,29 +7,36 @@
 
 <StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
            fx:controller="com.pps.parapente.controller.LoginController" prefWidth="900" prefHeight="600">
-    <VBox alignment="CENTER" spacing="18" maxWidth="380">
-        <!-- Emplacement du logo -->
-        <ImageView fitWidth="180" fitHeight="180" preserveRatio="true" smooth="true">
-            <Image url="@logo.png"/>
-        </ImageView>
-        <Label text="Championnat de France de Parapente sapeur-pompiers" wrapText="true" alignment="CENTER"
-               textAlignment="CENTER" styleClass="titre"/>
-        <!-- Faire en sorte que l'admin puisse remplacer le texte ci-dessous et du coup peut-être mettre un @edition via un autre fichier -->
-        <Label text="PPS - édition Été 2027" style="-fx-text-fill: #7f8c8d;"/>
+    <VBox alignment="CENTER" spacing="28">
+        <VBox alignment="CENTER" spacing="18" maxWidth="380">
+            <!-- Emplacement du logo -->
+            <ImageView fitWidth="180" fitHeight="180" preserveRatio="true" smooth="true">
+                <Image url="@logo.png"/>
+            </ImageView>
+            <Label text="Championnat de France de Parapente sapeur-pompiers" wrapText="true" alignment="CENTER"
+                   textAlignment="CENTER" styleClass="titre"/>
+            <!-- Nom de l'édition, mettre @edition  -->
+            <Label text="PPS - édition Été 2027" style="-fx-text-fill: #7f8c8d;"/>
 
-        <VBox spacing="10" styleClass="carte-menu" maxWidth="340">
-            <Label text="Identifiant" styleClass="champ-formulaire"/>
-            <TextField fx:id="champIdentifiant" promptText="ex: Benevole01Adam"/>
+            <VBox spacing="10" styleClass="carte-menu" maxWidth="340">
+                <Label text="Identifiant" styleClass="champ-formulaire"/>
+                <TextField fx:id="champIdentifiant" promptText="ex: Benevole01Adam"/>
 
-            <Label text="Mot de passe" styleClass="champ-formulaire"/>
-            <PasswordField fx:id="champMotDePasse" promptText="********" onAction="#seConnecter"/>
+                <Label text="Mot de passe" styleClass="champ-formulaire"/>
+                <PasswordField fx:id="champMotDePasse" promptText="********" onAction="#seConnecter"/>
 
-            <Label fx:id="labelErreur" styleClass="erreur" wrapText="true" managed="false" visible="false"/>
+                <Label fx:id="labelErreur" styleClass="erreur" wrapText="true" managed="false" visible="false"/>
 
-            <Button text="Se connecter" styleClass="bouton-principal" maxWidth="Infinity" onAction="#seConnecter"/>
+                <Button text="Se connecter" styleClass="bouton-principal" maxWidth="Infinity" onAction="#seConnecter"/>
 
-            <Button text="Non, je veux uniquement suivre le classement" styleClass="bouton-secondaire" maxWidth="Infinity" onAction="#etreInvite"/>
-            <!-- <Label text="Compte par défaut pour l'instant : admin / admin123" style="-fx-text-fill:#95a5a6; -fx-font-size:11px;"/> -->
+                <Button text="Non, je veux uniquement suivre le classement" styleClass="bouton-secondaire" maxWidth="Infinity" onAction="#etreInvite"/>
+                <!-- <Label text="Compte par défaut pour l'instant : admin / admin123" style="-fx-text-fill:#95a5a6; -fx-font-size:11px;"/> -->
+            </VBox>
+        </VBox>
+
+        <VBox fx:id="zoneSponsors" alignment="CENTER" spacing="10" maxWidth="900" managed="false" visible="false">
+            <Label text="Nos partenaires" styleClass="titre-sponsors"/>
+            <FlowPane fx:id="listeSponsors" alignment="CENTER" hgap="32" vgap="16"/>
         </VBox>
     </VBox>
 </StackPane>
