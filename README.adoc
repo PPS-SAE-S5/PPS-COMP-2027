@@ -521,6 +521,10 @@ _Lien direct vers l'application_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/r
 | 14:15
 | 17:15
 
+| 01/12/2026
+| 14:15
+| 17:10
+
 |===
 
 == 5. Contributeurs
