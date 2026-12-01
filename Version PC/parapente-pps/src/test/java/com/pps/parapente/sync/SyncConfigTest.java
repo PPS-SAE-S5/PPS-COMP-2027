@@ -14,10 +14,8 @@ import java.time.LocalDateTime;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * SyncConfig lit et écrit sync.properties dans le dossier de données (DossierDonnees).
- * Avec Maven, ce dossier est target/donnees-test (propriété pps.dossier.donnees du pom.xml).
- * Le test sauvegarde quand même le fichier existant avant chaque cas et le remet en place ensuite :
- * lancé hors Maven, la vraie configuration n'est jamais perdue.
+ * SyncConfig lit et écrit sync.properties dans le dossier de données
+ * Avec Maven, ce dossier est target/donnees-test (propriété pps.dossier.donnees du pom.xml)
  */
 class SyncConfigTest {
 

@@ -42,11 +42,11 @@ public class VerificationComptesService {
     public enum Etat {
         /** Table locale alignée sur la base en ligne */
         A_JOUR,
-        /** Base en ligne injoignable (pas d'Internet, Supabase en panne, délai dépassé) */
+        /** Base en ligne injoignable (si pas d'Internet, Supabase en panne, délai dépassé) */
         HORS_LIGNE,
         /** URL ou clé Supabase absente */
         NON_CONFIGURE,
-        /** Base en ligne lue mais sans aucun compte : rien supprimé par précaution */
+        /** Base en ligne lue mais sans aucun compte */
         BASE_EN_LIGNE_VIDE
     }
 

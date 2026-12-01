@@ -33,7 +33,7 @@ public final class SponsorConfig {
         return charger(FICHIER);
     }
 
-    /** Lit le fichier donné, sans jamais le créer : fichier absent => aucun sponsor */
+    /** Lit le fichier donné et si fichier absent alors ça veut dire aucun sponsor */
     static List<Sponsor> charger(Path fichier) {
         try {
             if (!Files.exists(fichier)) return new ArrayList<>();

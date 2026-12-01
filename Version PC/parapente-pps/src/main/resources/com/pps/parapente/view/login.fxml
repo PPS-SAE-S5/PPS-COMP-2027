@@ -18,7 +18,7 @@
             <!-- Nom de l'édition, mettre @edition  -->
             <Label text="PPS - édition Été 2027" style="-fx-text-fill: #7f8c8d;"/>
 
-            <!-- Message de l'écran de chargement, ex. base en ligne injoignable (issue #56) -->
+            <!-- Message de l'écran de chargement si erreur -->
             <Label fx:id="labelInfo" styleClass="info-demarrage" wrapText="true" maxWidth="340" managed="false" visible="false"/>
 
             <VBox spacing="10" styleClass="carte-menu" maxWidth="340">
