@@ -39,9 +39,25 @@ public class ComptesSupabase implements SourceComptesDistants {
 
     @Override
     public Optional<CompteDistant> trouver(String identifiant) throws Exception {
-        String valeur = URLEncoder.encode(identifiant.trim(), StandardCharsets.UTF_8).replace("+", "%20");
-        List<CompteDistant> comptes = lire(client.recupererOu("utilisateurs", COLONNES, "identifiant=eq." + valeur));
+        List<CompteDistant> comptes = lire(client.recupererOu("utilisateurs", COLONNES, "identifiant=eq." + encoder(identifiant)));
         return comptes.isEmpty() ? Optional.empty() : Optional.of(comptes.get(0));
+    }
+
+    /**
+     * Supprime le compte en ligne puis vérifie qu'il a bien disparu : 
+     * Contexte du problème : Supabase ignore une suppression sans erreur quand sa politique de sécurité (RLS) ne l'autorise pas.
+     */
+    @Override
+    public void supprimer(String identifiant) throws Exception {
+        client.supprimerOu("utilisateurs", "identifiant=eq." + encoder(identifiant));
+        if (trouver(identifiant).isPresent()) {
+            throw new IllegalStateException("Supabase a refusé de supprimer le compte en ligne : la politique de "
+                    + "sécurité (RLS) de la table « utilisateurs » doit autoriser la suppression (DELETE).");
+        }
+    }
+
+    private static String encoder(String identifiant) {
+        return URLEncoder.encode(identifiant.trim(), StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     private static List<CompteDistant> lire(JSONArray lignes) {

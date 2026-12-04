@@ -32,6 +32,13 @@
 
                 <Button fx:id="boutonConnexion" text="Se connecter" styleClass="bouton-principal" maxWidth="Infinity" onAction="#seConnecter"/>
 
+                <!-- Pendant le chargement des données après la connexion -->
+                <VBox fx:id="zoneChargement" alignment="CENTER" spacing="6" managed="false" visible="false">
+                    <ProgressIndicator prefWidth="32" prefHeight="32"/>
+                    <Label text="Chargement des données de la base en ligne…"
+                           wrapText="true" textAlignment="CENTER" styleClass="etape-chargement"/>
+                </VBox>
+
                 <Button fx:id="boutonInvite" text="Non, je veux uniquement suivre le classement" styleClass="bouton-secondaire" maxWidth="Infinity" onAction="#etreInvite"/>
                 <!-- <Label text="Compte par défaut pour l'instant : admin / admin123" style="-fx-text-fill:#95a5a6; -fx-font-size:11px;"/> -->
             </VBox>

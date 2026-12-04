@@ -6,6 +6,7 @@ import com.pps.parapente.model.Sponsor;
 import com.pps.parapente.model.Utilisateur;
 import com.pps.parapente.service.AuthService;
 import com.pps.parapente.service.AuthService.StatutConnexion;
+import com.pps.parapente.service.ChargementDonneesService;
 import com.pps.parapente.util.MessageDemarrage;
 import com.pps.parapente.util.SceneManager;
 import com.pps.parapente.util.SessionManager;
@@ -13,6 +14,7 @@ import com.pps.parapente.util.SponsorConfig;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -35,6 +37,7 @@ public class LoginController {
     @FXML private Label labelInfo;
     @FXML private Button boutonConnexion;
     @FXML private Button boutonInvite;
+    @FXML private VBox zoneChargement;
     @FXML private VBox zoneSponsors;
     @FXML private FlowPane listeSponsors;
 
@@ -127,7 +130,7 @@ public class LoginController {
         if (erreurBase != null) {
             afficherErreur(erreurBase);
         } else if (statut == StatutConnexion.CONNECTE) {
-            ouvrirPageAccueil(SessionManager.getUtilisateurConnecte());
+            chargerDonneesPuisOuvrir(SessionManager.getUtilisateurConnecte());
         } else if (statut == StatutConnexion.COMPTE_A_CHARGER_HORS_LIGNE) {
             afficherErreur(MESSAGE_COMPTE_HORS_LIGNE);
         } else {
@@ -148,13 +151,48 @@ public class LoginController {
         try {
             Optional<Utilisateur> utilisateur = authService.seConnecter("invité", "invitationPPS");
             if (utilisateur.isPresent()) {
-                ouvrirPageAccueil(utilisateur.get());
+                chargerDonneesPuisOuvrir(utilisateur.get());
             } else {
                 afficherErreur("Le compte invité a un problème.");
             }
         } catch (SQLException e) {
             afficherErreur("Erreur d'accès à la base locale : " + MessageErreurUtil.traduire(e));
         }
+    }
+
+    /**
+     * Après une connexion réussie : 
+     * Récupère les données de la base en ligne en arrière-plan puis ouvre l'app.
+     * En cas d'échec (hors ligne), l'application s'ouvre quand même avec les données de cet ordinateur et un avertissement.
+     */
+    private void chargerDonneesPuisOuvrir(Utilisateur utilisateur) {
+        definirAttente(true);
+        boutonConnexion.setText("Chargement des données…");
+        labelErreur.setVisible(false);
+        labelErreur.setManaged(false);
+        zoneChargement.setVisible(true);
+        zoneChargement.setManaged(true);
+
+        Thread tache = new Thread(() -> {
+            ChargementDonneesService.Resultat resultat = new ChargementDonneesService().charger();
+            Platform.runLater(() -> {
+                ouvrirPageAccueil(utilisateur);
+                if (resultat.getEtat() == ChargementDonneesService.Etat.ECHEC) {
+                    avertir(resultat.getMessage());
+                }
+            });
+        }, "chargement-donnees");
+        tache.setDaemon(true);
+        tache.start();
+    }
+
+    /** Avertissement affiché par-dessus l'écran qui vient de s'ouvrir */
+    private void avertir(String message) {
+        Alert alerte = new Alert(Alert.AlertType.WARNING, message);
+        alerte.setTitle("Données non mises à jour");
+        alerte.setHeaderText("Base en ligne non disponible");
+        alerte.initOwner(SceneManager.getStagePrincipal());
+        alerte.show();
     }
 
     /** Le pilote arrive directement sur le classement et les autres rôles sur le tableau de bord. */

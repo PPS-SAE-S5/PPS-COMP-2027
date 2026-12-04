@@ -1,7 +1,6 @@
 package com.pps.parapente.controller;
 
 import com.pps.parapente.service.VerificationComptesService;
-import com.pps.parapente.sync.SyncService;
 import com.pps.parapente.util.MessageDemarrage;
 import com.pps.parapente.util.MessageErreurUtil;
 import com.pps.parapente.util.SceneManager;
@@ -32,9 +31,7 @@ public class ChargementController {
             MessageDemarrage.definir("La vérification des comptes a échoué (" + MessageErreurUtil.traduire(e)
                     + ") : seuls les comptes déjà présents sur cet ordinateur peuvent se connecter.");
         }
+        // Les données (pilotes, épreuves...) sont chargées après la connexion
         Platform.runLater(() -> SceneManager.naviguerVers("login.fxml", "Connexion"));
-
-        // Après la vérification, et dans le même fil : les deux ne touchent jamais la base en même temps
-        SyncService.recevoirAuDemarrageSiActive();
     }
 }

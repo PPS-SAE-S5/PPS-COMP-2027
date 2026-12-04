@@ -13,4 +13,12 @@ public interface SourceComptesDistants {
 
     /** Le compte en ligne qui porte cet identifiant mais exception si la base en ligne est injoignable */
     Optional<CompteDistant> trouver(String identifiant) throws Exception;
+
+    /**
+     * Supprime le compte en ligne sauf si la base en ligne est injoignable ou refuse la suppression. 
+     * Ne fait rien si le compte n'existe pas en ligne.
+     */
+    default void supprimer(String identifiant) throws Exception {
+        throw new UnsupportedOperationException("Suppression en ligne non disponible");
+    }
 }

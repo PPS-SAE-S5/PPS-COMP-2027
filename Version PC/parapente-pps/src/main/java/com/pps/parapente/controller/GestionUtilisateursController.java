@@ -3,10 +3,12 @@ package com.pps.parapente.controller;
 import com.pps.parapente.dao.UtilisateurDAO;
 import com.pps.parapente.model.Role;
 import com.pps.parapente.model.Utilisateur;
+import com.pps.parapente.service.SuppressionCompteService;
 import com.pps.parapente.util.MessageErreurUtil;
 import com.pps.parapente.util.SceneManager;
 import com.pps.parapente.util.SecuriteUtil;
 import com.pps.parapente.util.SessionManager;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -178,15 +180,35 @@ public class GestionUtilisateursController {
         confirmation.setHeaderText("Suppression d'un compte");
         confirmation.initOwner(SceneManager.getStagePrincipal());
         if (confirmation.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
-        try {
-            utilisateurDAO.supprimer(selection.getId());
-            masquerMessages();
-            afficherInfo("Compte « " + selection.getIdentifiant() + " » supprimé. Pour le supprimer aussi en ligne : "
-                    + "Synchronisation en ligne → « application → base en ligne ».");
-            chargerDonnees();
-        } catch (SQLException e) {
-            afficherErreur("Erreur de suppression : " + MessageErreurUtil.traduire(e));
-        }
+
+        // En arrière-plan : le compte est d'abord supprimé en ligne
+        masquerMessages();
+        afficherInfo("Suppression du compte « " + selection.getIdentifiant() + " »…");
+        tableUtilisateurs.setDisable(true);
+        Thread tache = new Thread(() -> {
+            SuppressionCompteService.Resultat resultat = null;
+            String erreur = null;
+            try {
+                resultat = new SuppressionCompteService().supprimer(selection);
+            } catch (SQLException | RuntimeException e) {
+                erreur = "Erreur de suppression : " + MessageErreurUtil.traduire(e);
+            }
+            SuppressionCompteService.Resultat fin = resultat;
+            String messageErreur = erreur;
+            Platform.runLater(() -> {
+                tableUtilisateurs.setDisable(false);
+                if (messageErreur != null) {
+                    afficherErreur(messageErreur);
+                } else if (fin.getEtat() == SuppressionCompteService.Etat.ECHEC_EN_LIGNE) {
+                    afficherErreur(fin.getMessage());
+                } else {
+                    afficherInfo(fin.getMessage());
+                    chargerDonnees();
+                }
+            });
+        }, "suppression-compte");
+        tache.setDaemon(true);
+        tache.start();
     }
 
     private boolean estCompteConnecte(Utilisateur u) {

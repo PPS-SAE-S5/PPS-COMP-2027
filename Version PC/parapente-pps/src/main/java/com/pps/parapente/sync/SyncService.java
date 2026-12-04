@@ -2,8 +2,6 @@ package com.pps.parapente.sync;
 
 import com.pps.parapente.dao.DatabaseManager;
 import com.pps.parapente.model.Categorie;
-import com.pps.parapente.model.Utilisateur;
-import com.pps.parapente.util.SessionManager;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -26,10 +24,6 @@ import java.util.Set;
  * Les variables et barèmes d'une épreuve sont remplacés en bloc à chaque synchronisation
  * (même logique que la modification d'une épreuve dans l'application : on efface puis on réécrit).
  *
- * Les comptes de connexion (utilisateurs) sont aussi synchronisés, par identifiant (déjà unique) :
- * mot de passe (haché), rôle et statut actif/inactif. Choix assumé pour un outil interne au club
- * (pas de données sensibles côté public) ; à revoir si l'application devait un jour être exposée
- * plus largement.
  */
 public class SyncService {
 
@@ -46,21 +40,6 @@ public class SyncService {
         this.client = new SupabaseClient(config.getUrl(), config.getCleAnon());
     }
 
-    /**
-     * Synchronisation automatique au démarrage
-     */
-    public static void recevoirAuDemarrageSiActive() {
-        SyncConfig config = SyncConfig.charger();
-        if (!config.estConfigure() || !config.isSyncAuto()) return;
-        try {
-            new SyncService(config).recevoirNouveautes();
-            config.setDerniereSync(java.time.LocalDateTime.now().format(SyncConfig.FORMAT_DATE));
-            config.sauvegarder();
-        } catch (Exception ignoree) {
-            // Échec silencieux
-        }
-    }
-
     /** Vérifie que l'URL et la clé permettent bien d'accéder à la base distante. */
     public void testerConnexion() throws Exception {
         client.recuperer("pilotes", "id");
@@ -73,7 +52,6 @@ public class SyncService {
         boolean autoCommitInitial = conn.getAutoCommit();
         conn.setAutoCommit(false);
         try {
-            tirerUtilisateurs(conn, rapport);
             tirerPilotes(conn, rapport);
             tirerEpreuves(conn, rapport);
             tirerPlanningSecurise(conn, rapport);
@@ -98,10 +76,11 @@ public class SyncService {
     }
 
     /**
-     * Réception "douce" : récupère les nouveautés de la base en ligne (fusion par date de modification)
-     * SANS rien envoyer et SANS rien supprimer. C'est ce qu'utilise la synchronisation automatique au
-     * démarrage : un appareil resté en retard ne peut ainsi jamais RENVOYER en ligne des données que
-     * quelqu'un d'autre a supprimées entre-temps (ce qui les ferait réapparaître partout).
+     * Réception des nouveautés de la base en ligne (fusion par date de modification)
+     * SANS rien envoyer et SANS rien supprimer. Une ligne modifiée ici plus récemment qu'en ligne n'est pas écrasée. 
+     * 
+     * Un appareil resté en "retard" ne peut ainsi jamais RENVOYER en ligne des données que quelqu'un d'autre a supprimées entre-temps 
+     * (ce qui les ferait réapparaître partout)...
      */
     public RapportSync recevoirNouveautes() throws Exception {
         RapportSync rapport = new RapportSync();
@@ -110,7 +89,6 @@ public class SyncService {
         conn.setAutoCommit(false);
         try {
             ecraser = false;
-            tirerUtilisateurs(conn, rapport);
             tirerPilotes(conn, rapport);
             tirerEpreuves(conn, rapport);
             tirerPlanningSecurise(conn, rapport);
@@ -130,15 +108,13 @@ public class SyncService {
      * Base en ligne -> application (équivalent d'un "git pull").
      * Après l'opération, pilotes, épreuves, inscriptions et résultats de l'application sont
      * IDENTIQUES à ceux de la base en ligne : ce qui n'existe pas en ligne est supprimé en local.
-     * Les comptes utilisateurs sont alignés eux aussi (un compte supprimé en ligne est supprimé ici),
-     * sauf « admin » et le compte actuellement connecté, qui ne sont jamais supprimés.
+     * PS : Les comptes utilisateurs ne sont pas touchés (et ils sont alignés au démarrage).
      */
     public RapportSync recevoirDepuisSupabase() throws Exception {
         RapportSync rapport = new RapportSync();
         // Lecture préalable
         JSONArray distPilotes = client.recuperer("pilotes", "numero_licence");
         JSONArray distEpreuves = client.recuperer("epreuves", "uuid");
-        JSONArray distUtilisateurs = client.recuperer("utilisateurs", "identifiant");
 
         Connection conn = DatabaseManager.getConnection();
         boolean autoCommitInitial = conn.getAutoCommit();
@@ -150,9 +126,6 @@ public class SyncService {
                         "La base en ligne est vide : réception annulée pour ne pas effacer vos données locales.");
             }
 
-            ecraser = false;
-            tirerUtilisateurs(conn, rapport);
-
             ecraser = true;
             tirerPilotes(conn, rapport);
             tirerEpreuves(conn, rapport);
@@ -162,7 +135,6 @@ public class SyncService {
 
             supprimerLocalAbsentsDuDistant(conn, rapport, distPilotes, distEpreuves);
             if (planningLu) supprimerPlanningLocalAbsentDuDistant(conn, rapport);
-            supprimerComptesLocauxAbsents(conn, rapport, distUtilisateurs);
 
             conn.commit();
         } catch (Exception e) {
@@ -178,8 +150,10 @@ public class SyncService {
     /**
      * Application -> base en ligne ("git push").
      * Après l'opération, la base en ligne est IDENTIQUE à l'application : ce qui n'existe pas en local
-     * (pilotes, épreuves, inscriptions, résultats, comptes) est supprimé en ligne, donc pour tous les
-     * appareils. Le compte « admin » n'est jamais supprimé.
+     * 
+     * Pour : pilotes, épreuves, inscriptions, résultats , ils sont supprimés en ligne donc pour tous les appareils.
+     * Les comptes de cet ordinateur sont envoyés mais aucun compte n'est supprimé en ligne : 
+     * Donc concrétement un ordinateur ne contient que les comptes qui s'y sont connectés
      */
     public RapportSync envoyerVersSupabase() throws Exception {
         RapportSync rapport = new RapportSync();
@@ -315,8 +289,6 @@ public class SyncService {
             rapport.pilotesSupprimes++;
         }
 
-        supprimerComptesDistantsAbsents(conn, rapport);
-
         rapport.inscriptionsSupprimees += supprimerDistantLiaisonsAbsentes("inscriptions_epreuve", inscriptionsLocales);
         rapport.resultatsSupprimes += supprimerDistantLiaisonsAbsentes("resultats", resultatsLocaux);
     }
@@ -335,69 +307,6 @@ public class SyncService {
             n++;
         }
         return n;
-    }
-
-    /**
-     * Réception miroir : supprime en local les comptes qui n'existent plus en ligne.
-     * Jamais « admin », ni le compte actuellement connecté (il sera supprimé à la prochaine réception
-     * une fois déconnecté). Si la liste distante est vide on ne touche à rien (base en ligne probablement vidée par erreur).
-     */
-    private void supprimerComptesLocauxAbsents(Connection conn, RapportSync rapport, JSONArray distUtilisateurs) throws SQLException {
-        if (distUtilisateurs.isEmpty()) return;
-        Set<String> distants = new HashSet<>();
-        for (int i = 0; i < distUtilisateurs.length(); i++) {
-            distants.add(cle(distUtilisateurs.getJSONObject(i).optString("identifiant", null)));
-        }
-        Utilisateur connecte = SessionManager.getUtilisateurConnecte();
-        String identifiantConnecte = connecte != null ? cle(connecte.getIdentifiant()) : null;
-
-        List<Integer> aSupprimer = new ArrayList<>();
-        try (Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery("SELECT id, identifiant FROM utilisateurs")) {
-            while (rs.next()) {
-                String identifiant = rs.getString(2);
-                if ("admin".equals(identifiant) || cle(identifiant).equals(identifiantConnecte)) continue;
-                if (!distants.contains(cle(identifiant))) aSupprimer.add(rs.getInt(1));
-            }
-        }
-        try (PreparedStatement del = conn.prepareStatement("DELETE FROM utilisateurs WHERE id = ?")) {
-            for (int id : aSupprimer) {
-                del.setInt(1, id);
-                rapport.utilisateursSupprimes += del.executeUpdate();
-            }
-        }
-    }
-
-    /**
-     * Envoi miroir : supprime en ligne les comptes absents de cet appareil (jamais « admin »).
-     * Supabase peut ignorer silencieusement une suppression si sa politique de sécurité (RLS) ne l'autorise pas :
-     * on relit donc la liste après coup et on ALERTE si un compte est toujours là.
-     */
-    private void supprimerComptesDistantsAbsents(Connection conn, RapportSync rapport) throws Exception {
-        Set<String> locaux = lireClesLocales(conn, "SELECT identifiant FROM utilisateurs");
-        JSONArray comptes = client.recuperer("utilisateurs", "identifiant");
-
-        List<String> demandes = new ArrayList<>();
-        for (int i = 0; i < comptes.length(); i++) {
-            String identifiant = comptes.getJSONObject(i).optString("identifiant", "");
-            if (identifiant.isEmpty() || "admin".equals(identifiant) || locaux.contains(cle(identifiant))) continue;
-            String valeur = java.net.URLEncoder.encode(identifiant, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
-            client.supprimerOu("utilisateurs", "identifiant=eq." + valeur);
-            demandes.add(cle(identifiant));
-        }
-        if (demandes.isEmpty()) return;
-
-        JSONArray apres = client.recuperer("utilisateurs", "identifiant");
-        Set<String> restants = new HashSet<>();
-        for (int i = 0; i < apres.length(); i++) restants.add(cle(apres.getJSONObject(i).optString("identifiant", null)));
-
-        int reellementSupprimes = 0;
-        for (String d : demandes) if (!restants.contains(d)) reellementSupprimes++;
-        rapport.utilisateursSupprimes += reellementSupprimes;
-        if (reellementSupprimes < demandes.size()) {
-            rapport.avertissement = "Supabase a refusé de supprimer certains comptes (ils sont toujours en ligne). " +
-                    "Exécutez une fois le script supabase_migration_v4_suppression_comptes.sql dans l'éditeur SQL de Supabase, puis recommencez.";
-        }
     }
 
     private Set<String> lireClesLocales(Connection conn, String sql) throws SQLException {
@@ -427,44 +336,7 @@ public class SyncService {
         return valeur == null ? "" : valeur.trim().toLowerCase();
     }
 
-    //  COMPTES UTILISATEURS (à modif en vrai jsp)
-
-    private void tirerUtilisateurs(Connection conn, RapportSync rapport) throws Exception {
-        JSONArray distantes = client.recuperer("utilisateurs", "*");
-        for (int i = 0; i < distantes.length(); i++) {
-            JSONObject r = distantes.getJSONObject(i);
-            String identifiant = r.getString("identifiant");
-            Instant majDistante = lireInstant(r, "updated_at");
-
-            Integer localId = trouverId(conn, "SELECT id FROM utilisateurs WHERE identifiant = ?", identifiant);
-            if (localId != null) {
-                Instant majLocale = lireInstantLocal(conn, "utilisateurs", localId);
-                if (estPlusRecent(majDistante, majLocale)) {
-                    try (PreparedStatement maj = conn.prepareStatement(
-                            "UPDATE utilisateurs SET mot_de_passe=?, role=?, actif=?, updated_at=? WHERE id=?")) {
-                        maj.setString(1, r.getString("mot_de_passe"));
-                        maj.setString(2, r.getString("role"));
-                        maj.setBoolean(3, r.getBoolean("actif"));
-                        maj.setTimestamp(4, Timestamp.from(majDistante != null ? majDistante : Instant.now()));
-                        maj.setInt(5, localId);
-                        maj.executeUpdate();
-                    }
-                    rapport.utilisateursRecus++;
-                }
-            } else {
-                try (PreparedStatement ins = conn.prepareStatement(
-                        "INSERT INTO utilisateurs (identifiant, mot_de_passe, role, actif, updated_at) VALUES (?,?,?,?,?)")) {
-                    ins.setString(1, identifiant);
-                    ins.setString(2, r.getString("mot_de_passe"));
-                    ins.setString(3, r.getString("role"));
-                    ins.setBoolean(4, r.getBoolean("actif"));
-                    ins.setTimestamp(5, Timestamp.from(majDistante != null ? majDistante : Instant.now()));
-                    ins.executeUpdate();
-                }
-                rapport.utilisateursRecus++;
-            }
-        }
-    }
+    //  COMPTES UTILISATEURS : envoi seulement
 
     private void pousserUtilisateurs(Connection conn, RapportSync rapport) throws Exception {
         try (Statement st = conn.createStatement();
