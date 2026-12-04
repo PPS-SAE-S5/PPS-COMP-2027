@@ -28,7 +28,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import com.pps.parapente.data.AtelierComplet
+import com.pps.parapente.data.ErreurMetier
+import com.pps.parapente.service.ExportPdf
+import com.pps.parapente.ui.Info
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.pps.parapente.data.AtelierEntity
 import com.pps.parapente.data.Creneau
 import com.pps.parapente.data.EpreuveEntity
@@ -80,7 +88,30 @@ fun PlanningScreen(
     var atelierASupprimer by remember { mutableStateOf<AtelierEntity?>(null) }
     var journeeASupprimer by remember { mutableStateOf<JourneeEntity?>(null) }
     var nbAteliersJournee by remember { mutableStateOf(0) }
+    var info by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val contexte = LocalContext.current
+
+    // Export PDF : l'utilisateur choisit où enregistrer le fichier (Téléchargements, Drive...)
+    val exportPdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        val journee = journees.firstOrNull { it.id == selectionId }
+        if (uri == null || journee == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            try {
+                val liste = repo.ateliersComplets(journee.id)
+                withContext(Dispatchers.IO) {
+                    contexte.contentResolver.openOutputStream(uri)?.use { ExportPdf.ecrire(contexte, journee, liste, it) }
+                        ?: throw ErreurMetier("Le fichier PDF n'a pas pu être créé à cet emplacement.")
+                }
+                erreur = null
+                info = "PDF enregistré : ${ExportPdf.nomFichier(journee)}"
+            } catch (e: Exception) {
+                info = null
+                erreur = if (e is ErreurMetier) MessageErreur.traduire(e)
+                else "Le PDF n'a pas pu être enregistré. Vérifiez l'emplacement choisi puis réessayez."
+            }
+        }
+    }
 
     suspend fun rafraichir() {
         try {
@@ -103,7 +134,7 @@ fun PlanningScreen(
         actions = { TextButton(onClick = { scope.launch { rafraichir() } }) { Text("Actualiser", color = androidx.compose.ui.graphics.Color.White) } }
     ) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Erreur(erreur)
@@ -144,6 +175,8 @@ fun PlanningScreen(
                 )
             } else {
                 SousTitre(courante.titre)
+                BoutonSecondaire("Exporter la journée en PDF") { info = null; exportPdf.launch(ExportPdf.nomFichier(courante)) }
+                Info(info)
                 if (peutModifier) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         BoutonSecondaire("Renommer / date", Modifier.weight(1f)) {
@@ -347,13 +380,14 @@ fun AtelierFormScreen(repo: Repository, existant: AtelierEntity?, journeeParDefa
 
     Page(if (existant == null) "Nouvel atelier" else "Modifier l'atelier", onBack = onTermine) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 "Un atelier regroupe plusieurs épreuves sur un créneau d'une journée de compétition.",
                 color = Gris, fontSize = 12.sp
             )
+            Text("Tous les champs marqués * sont obligatoires.", color = Gris, fontSize = 12.sp)
             Champ("Nom de l'atelier * (ex : Atelier Atterrissage)", nom, { nom = it })
             Deroulant("Journée *", journees, journees.firstOrNull { it.id == journeeId }, { it.titre }, { journeeId = it.id })
 
@@ -366,11 +400,11 @@ fun AtelierFormScreen(repo: Repository, existant: AtelierEntity?, journeeParDefa
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Champ("Début (HH:mm)", debut, { debut = it }, modifier = Modifier.weight(1f))
-                Champ("Fin (HH:mm)", fin, { fin = it }, modifier = Modifier.weight(1f))
+                Champ("Début * (HH:mm)", debut, { debut = it }, modifier = Modifier.weight(1f))
+                Champ("Fin * (HH:mm)", fin, { fin = it }, modifier = Modifier.weight(1f))
             }
-            Champ("Lieu (ex : Zone d'atterrissage)", lieu, { lieu = it })
-            Champ("Responsable (ex : Dupont)", responsable, { responsable = it })
+            Champ("Lieu * (ex : Zone d'atterrissage)", lieu, { lieu = it })
+            Champ("Responsable * (ex : Dupont)", responsable, { responsable = it })
 
             SousTitre("Épreuves de l'atelier")
             Text(

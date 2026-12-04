@@ -22,7 +22,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pps.parapente.data.EpreuveComplete
+import androidx.compose.foundation.layout.Row
+import com.pps.parapente.data.FiltreCategorie
 import com.pps.parapente.data.FiltreGenre
+import com.pps.parapente.data.categorieEnum
 import com.pps.parapente.data.LigneClassement
 import com.pps.parapente.data.MessageErreur
 import com.pps.parapente.data.Repository
@@ -49,7 +52,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun ClassementScreen(repo: Repository, onBack: () -> Unit) {
     var onglet by remember { mutableStateOf(0) }
-    var filtre by remember { mutableStateOf(FiltreGenre.MIXTE) }
+    var filtre by remember { mutableStateOf(FiltreGenre.GENERAL) }
+    var filtreCategorie by remember { mutableStateOf(FiltreCategorie.TOUTES) }
     var epreuves by remember { mutableStateOf<List<EpreuveComplete>>(emptyList()) }
     var general by remember { mutableStateOf<List<LigneClassement>>(emptyList()) }
     var epreuveDetail by remember { mutableStateOf<EpreuveComplete?>(null) }
@@ -60,11 +64,11 @@ fun ClassementScreen(repo: Repository, onBack: () -> Unit) {
     suspend fun charger() {
         try {
             epreuves = repo.epreuves()
-            general = repo.classementGeneral(filtre)
+            general = repo.classementGeneral(filtre, filtreCategorie)
             val affichables = epreuves.filter { it.epreuve.afficherClassement }
             val choix = affichables.firstOrNull { it.epreuve.id == epreuveDetail?.epreuve?.id } ?: affichables.firstOrNull()
             epreuveDetail = choix
-            detail = if (choix != null) repo.classementEpreuve(choix.epreuve.id, filtre) else emptyList()
+            detail = if (choix != null) repo.classementEpreuve(choix.epreuve.id, filtre, filtreCategorie) else emptyList()
             erreur = null
         } catch (e: Exception) {
             erreur = MessageErreur.traduire(e)
@@ -84,14 +88,20 @@ fun ClassementScreen(repo: Repository, onBack: () -> Unit) {
             }
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Erreur(erreur)
-                Deroulant("Classement", FiltreGenre.values().toList(), filtre, { it.libelle }, { choix ->
-                    filtre = choix
-                    scope.launch { charger() }
-                })
-                if (filtre != FiltreGenre.MIXTE) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Deroulant("Classement", FiltreGenre.values().toList(), filtre, { it.libelle }, { choix ->
+                        filtre = choix
+                        scope.launch { charger() }
+                    }, Modifier.weight(1f))
+                    Deroulant("Catégorie", FiltreCategorie.values().toList(), filtreCategorie, { it.libelle }, { choix ->
+                        filtreCategorie = choix
+                        scope.launch { charger() }
+                    }, Modifier.weight(1f))
+                }
+                if (filtre != FiltreGenre.GENERAL || filtreCategorie != FiltreCategorie.TOUTES) {
                     Text(
-                        "Classement « ${filtre.libelle} » : les rangs sont recalculés parmi ces pilotes. " +
-                            "Les pilotes dont le genre n'est pas renseigné n'apparaissent que dans le classement mixte.",
+                        "Les rangs sont recalculés parmi les pilotes retenus. " +
+                            "Les pilotes dont le genre n'est pas renseigné n'apparaissent que dans le classement général.",
                         color = Gris, fontSize = 11.sp
                     )
                 }
@@ -102,7 +112,7 @@ fun ClassementScreen(repo: Repository, onBack: () -> Unit) {
                     Deroulant("Épreuve", affichables, epreuveDetail, { it.epreuve.nom }, { choix ->
                         epreuveDetail = choix
                         scope.launch {
-                            try { detail = repo.classementEpreuve(choix.epreuve.id, filtre) }
+                            try { detail = repo.classementEpreuve(choix.epreuve.id, filtre, filtreCategorie) }
                             catch (e: Exception) { erreur = MessageErreur.traduire(e) }
                         }
                     })
@@ -128,16 +138,22 @@ private fun ClassementGeneral(lignes: List<LigneClassement>, epreuves: List<Epre
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             LigneTableau(entete = true) {
                 Cellule("Rang", 48.dp, true, Color.White)
+                Cellule("N°", 44.dp, true, Color.White)
                 Cellule("Pilote", 150.dp, true, Color.White)
                 Cellule("Département", 110.dp, true, Color.White)
+                Cellule("Genre", 70.dp, true, Color.White)
+                Cellule("Catégorie", 80.dp, true, Color.White)
                 colonnes.forEach { Cellule(it.epreuve.nom, 96.dp, true, Color.White) }
                 Cellule("TOTAL", 70.dp, true, Color.White)
             }
             lignes.forEach { l ->
                 LigneTableau {
                     Cellule(l.rang.toString(), 48.dp)
+                    Cellule(l.pilote.numeroPilote?.toString() ?: "", 44.dp)
                     Cellule(l.pilote.nomComplet, 150.dp, true)
                     Cellule(l.pilote.departement ?: "", 110.dp)
+                    Cellule(l.pilote.genre ?: "", 70.dp)
+                    Cellule(l.pilote.categorieEnum.libelle, 80.dp)
                     colonnes.forEach { c -> Cellule(fmt(l.pointsParEpreuve[c.epreuve.id] ?: 0.0), 96.dp) }
                     Cellule(fmt(l.total), 70.dp, true, Orange)
                 }
@@ -156,8 +172,11 @@ private fun DetailEpreuve(lignes: List<ResultatAffiche>) {
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             LigneTableau(entete = true) {
                 Cellule("Rang", 48.dp, true, Color.White)
+                Cellule("N°", 44.dp, true, Color.White)
                 Cellule("Pilote", 150.dp, true, Color.White)
                 Cellule("Département", 110.dp, true, Color.White)
+                Cellule("Genre", 70.dp, true, Color.White)
+                Cellule("Catégorie", 80.dp, true, Color.White)
                 Cellule("Valeurs saisies", 170.dp, true, Color.White)
                 Cellule("Points", 64.dp, true, Color.White)
                 Cellule("Disq.", 50.dp, true, Color.White)
@@ -165,8 +184,11 @@ private fun DetailEpreuve(lignes: List<ResultatAffiche>) {
             lignes.forEachIndexed { index, r ->
                 LigneTableau {
                     Cellule((index + 1).toString(), 48.dp)
+                    Cellule(r.pilote?.numeroPilote?.toString() ?: "", 44.dp)
                     Cellule(r.pilote?.nomComplet ?: "?", 150.dp, true)
                     Cellule(r.pilote?.departement ?: "", 110.dp)
+                    Cellule(r.pilote?.genre ?: "", 70.dp)
+                    Cellule(r.pilote?.categorieEnum?.libelle ?: "", 80.dp)
                     Cellule(r.valeurs.entries.joinToString(", ") { "${it.key}=${fmt(it.value)}" }, 170.dp)
                     Cellule(fmt(r.resultat.points), 64.dp, true, Orange)
                     Cellule(if (r.resultat.disqualifie) "Oui" else "", 50.dp, false, Rouge)

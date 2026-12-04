@@ -30,6 +30,7 @@ import com.pps.parapente.data.StatutSuivi
 import com.pps.parapente.data.SuiviParticipant
 import com.pps.parapente.data.age
 import com.pps.parapente.data.fmt
+import com.pps.parapente.data.dossardEtCategorie
 import com.pps.parapente.data.nomComplet
 import com.pps.parapente.ui.Bleu
 import com.pps.parapente.ui.CarteBloc
@@ -85,7 +86,7 @@ fun SuiviScreen(repo: Repository, onBack: () -> Unit) {
         actions = { TextButton(onClick = { scope.launch { charger() } }) { Text("Actualiser", color = Color.White) } }
     ) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Erreur(erreur)
@@ -131,6 +132,7 @@ private fun DetailSuivi(s: SuiviParticipant) {
     Text(p.nomComplet, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Bleu)
     val infos = listOfNotNull(
         p.numeroLicence.takeIf { it.isNotBlank() }?.let { "Licence n°$it" },
+        p.dossardEtCategorie(),
         p.departement?.takeIf { it.isNotBlank() },
         p.genre?.takeIf { it.isNotBlank() },
         if (p.anneeNaissance != null) "${p.age} ans" else null

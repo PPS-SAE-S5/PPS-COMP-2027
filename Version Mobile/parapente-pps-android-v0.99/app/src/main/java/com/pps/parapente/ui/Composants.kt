@@ -1,7 +1,19 @@
 package com.pps.parapente.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +60,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pps.parapente.R
+import com.pps.parapente.data.MessageErreur
+import com.pps.parapente.data.Sponsor
+import com.pps.parapente.service.EtatDonnees
+import com.pps.parapente.service.RappelSynchro
+import kotlinx.coroutines.launch
 
 /** Page avec barre du haut bleue (et logo optionnel). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -215,4 +232,117 @@ fun LigneTableau(entete: Boolean = false, contenu: @Composable RowScope.() -> Un
         verticalAlignment = Alignment.CenterVertically,
         content = contenu
     )
+}
+
+/**
+ * Bandeau de synchronisation rapide (saisie des résultats, gestion des comptes), comme sur PC :
+ * vert pâle quand tout est envoyé, rouge pâle quand des éléments attendent, avec le bouton d'envoi.
+ * [actualisation] : incrémenter pour relire l'état après une modification sur l'écran.
+ * [onVerrouillage] : reçoit vrai pendant la synchronisation (l'écran bloque ses boutons d'enregistrement).
+ */
+@Composable
+fun BandeauSynchro(
+    rappel: RappelSynchro,
+    actualisation: Int,
+    onVerrouillage: (Boolean) -> Unit = {},
+    apresSynchro: () -> Unit = {}
+) {
+    var bandeau by remember { mutableStateOf<RappelSynchro.Bandeau?>(null) }
+    var texte by remember { mutableStateOf("") }
+    var enCours by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    suspend fun relire(complement: String? = null) {
+        try {
+            val b = rappel.etat()
+            bandeau = b
+            texte = if (complement == null) b.message else "$complement ${b.message}"
+        } catch (e: Exception) {
+            bandeau = null
+            texte = "État de la synchronisation inconnu : " + MessageErreur.traduire(e)
+        }
+    }
+
+    LaunchedEffect(actualisation) { if (!enCours) relire() }
+
+    val aEnvoyer = bandeau?.aEnvoyer ?: true
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background((if (aEnvoyer) Rouge else Vert).copy(alpha = 0.15f), RoundedCornerShape(8.dp))
+            .border(1.dp, (if (aEnvoyer) Rouge else Vert).copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(texte, fontSize = 13.sp, color = Color(0xFF243447))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(
+                enabled = !enCours && bandeau?.configure == true,
+                onClick = {
+                    enCours = true
+                    texte = "Synchronisation avec la base en ligne…"
+                    onVerrouillage(true)
+                    scope.launch {
+                        val resultat = rappel.synchroniser()
+                        enCours = false
+                        onVerrouillage(false)
+                        if (resultat.reussi) relire(resultat.message)
+                        else { relire(); texte = resultat.message }
+                        apresSynchro()
+                    }
+                }
+            ) { Text(if (enCours) "Synchronisation…" else rappel.texteBouton) }
+            if (enCours) CircularProgressIndicator(Modifier.padding(start = 12.dp).size(22.dp), strokeWidth = 2.dp)
+        }
+    }
+}
+
+/** Rectangle d'état des données du tableau de bord ; un appui affiche le détail. */
+@Composable
+fun IndicateurEtatDonnees(etat: EtatDonnees.Etat?, onDetail: () -> Unit) {
+    val couleur = when (etat?.couleur) {
+        EtatDonnees.Couleur.VERT -> Vert
+        EtatDonnees.Couleur.ORANGE -> Orange
+        EtatDonnees.Couleur.ROUGE -> Rouge
+        else -> Gris
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(couleur.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
+            .border(1.dp, couleur, RoundedCornerShape(8.dp))
+            .clickable(enabled = etat != null, onClick = onDetail)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(10.dp).background(couleur, CircleShape))
+        Text(
+            etat?.texte ?: "Vérification des données…",
+            modifier = Modifier.padding(start = 10.dp).weight(1f),
+            fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF243447)
+        )
+        if (etat != null) Text("Détail", fontSize = 12.sp, color = Gris)
+    }
+}
+
+/** Sponsors de l'écran de connexion (rien n'est affiché sans sponsors). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ZoneSponsors(sponsors: List<Pair<Sponsor, ImageBitmap?>>) {
+    if (sponsors.isEmpty()) return
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Avec le soutien de", color = Gris, fontSize = 12.sp)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            sponsors.forEach { (sponsor, image) ->
+                if (image != null) {
+                    Image(image, contentDescription = sponsor.nom, modifier = Modifier.height(44.dp).widthIn(max = 150.dp))
+                } else {
+                    Text(sponsor.nom, color = Bleu, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
 }

@@ -1,6 +1,7 @@
 package com.pps.parapente.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,7 +19,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
+import com.pps.parapente.data.Categorie
 import com.pps.parapente.data.ErreurMetier
+import com.pps.parapente.data.Reglages
+import com.pps.parapente.data.RegleCategorie
+import com.pps.parapente.data.categorieEnum
+import com.pps.parapente.data.dossardEtCategorie
+import com.pps.parapente.ui.Bleu
+import com.pps.parapente.ui.Info
 import com.pps.parapente.data.MessageErreur
 import com.pps.parapente.data.PiloteEntity
 import com.pps.parapente.data.Repository
@@ -39,6 +49,10 @@ import kotlinx.coroutines.launch
 fun PilotesScreen(repo: Repository, onBack: () -> Unit, onOuvrir: (PiloteEntity?) -> Unit) {
     var pilotes by remember { mutableStateOf<List<PiloteEntity>>(emptyList()) }
     var erreur by remember { mutableStateOf<String?>(null) }
+    val reglages = Reglages(LocalContext.current)
+    var regleOpen by remember { mutableStateOf(reglages.numerosOpen) }
+    var regleOuverte by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         try { pilotes = repo.pilotes() } catch (e: Exception) { erreur = MessageErreur.traduire(e) }
@@ -48,11 +62,37 @@ fun PilotesScreen(repo: Repository, onBack: () -> Unit, onOuvrir: (PiloteEntity?
         Column(Modifier.padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             BoutonPrincipal("+ Nouveau pilote") { onOuvrir(null) }
             Erreur(erreur)
+            CarteBloc(onClick = { regleOuverte = !regleOuverte }) {
+                Text("Catégories pompier / open", fontWeight = FontWeight.Bold)
+                Text(
+                    if (reglages.numerosOpen.isBlank()) "Aucun numéro open : tout pilote est pompier."
+                    else "Numéros « open » : ${reglages.numerosOpen}.",
+                    color = Gris
+                )
+                if (regleOuverte) {
+                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "Numéros de pilote réservés aux participants open (hors championnat), séparés par des virgules ; " +
+                                "une plage s'écrit début-fin. Exemple : 46, 100-199. La catégorie est proposée à la saisie " +
+                                "du numéro et reste modifiable ; les pilotes déjà enregistrés ne changent pas.",
+                            color = Gris, fontSize = 12.sp
+                        )
+                        Champ("Numéros open", regleOpen, { regleOpen = it })
+                        BoutonSecondaire("Enregistrer la règle") {
+                            reglages.numerosOpen = regleOpen
+                            regleOpen = reglages.numerosOpen
+                            info = "Règle enregistrée sur cet appareil."
+                        }
+                        Info(info)
+                    }
+                }
+            }
             if (pilotes.isEmpty()) Text("Aucun pilote inscrit pour le moment.", color = Gris)
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(pilotes, key = { it.id }) { p ->
                     CarteBloc(onClick = { onOuvrir(p) }) {
                         Text(p.nomComplet, fontWeight = FontWeight.Bold)
+                        Text(p.dossardEtCategorie(), color = Bleu, fontSize = 13.sp)
                         Text("Licence n°${p.numeroLicence} • ${p.departement ?: "département non renseigné"}", color = Gris)
                         Text(
                             listOfNotNull(p.genre, p.anneeNaissance?.toString(), p.poids?.let { "$it kg" })
@@ -76,6 +116,10 @@ fun PiloteFormScreen(repo: Repository, pilote: PiloteEntity?, onTermine: () -> U
     var email by remember { mutableStateOf(pilote?.email ?: "") }
     var annee by remember { mutableStateOf(pilote?.anneeNaissance?.toString() ?: "") }
     var genre by remember { mutableStateOf(pilote?.genre ?: "") }
+    var numeroPilote by remember { mutableStateOf(pilote?.numeroPilote?.toString() ?: "") }
+    var categorie by remember { mutableStateOf(pilote?.categorieEnum ?: Categorie.POMPIER) }
+    val contexteForm = LocalContext.current
+    val regleOpen = remember { Reglages(contexteForm).numerosOpen }
     var erreur by remember { mutableStateOf<String?>(null) }
     var confirmerSuppression by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -89,12 +133,16 @@ fun PiloteFormScreen(repo: Repository, pilote: PiloteEntity?, onTermine: () -> U
                 val anneeNombre = if (annee.isBlank()) null
                 else annee.trim().toIntOrNull()
                     ?: throw ErreurMetier("L'année de naissance doit être un nombre entier.")
-                val p = PiloteEntity(
-                    id = pilote?.id ?: 0,
+                val numeroNombre = if (numeroPilote.isBlank()) null
+                else numeroPilote.trim().toIntOrNull()
+                    ?: throw ErreurMetier("Le numéro de pilote doit être un nombre entier positif.")
+                // copy() garde supabaseId : les scores de ce pilote restent envoyables sans synchronisation complète
+                val p = (pilote ?: PiloteEntity(numeroLicence = "", nom = "", prenom = "")).copy(
                     numeroLicence = licence.trim(), nom = nom.trim(), prenom = prenom.trim(),
                     departement = departement.trim().ifBlank { null }, poids = poidsNombre,
                     email = email.trim().ifBlank { null }, anneeNaissance = anneeNombre,
-                    genre = genre.trim().ifBlank { null }
+                    genre = genre.trim().ifBlank { null },
+                    numeroPilote = numeroNombre, categorie = categorie.name
                 )
                 if (pilote == null) repo.creerPilote(p) else repo.majPilote(p)
                 onTermine()
@@ -106,10 +154,20 @@ fun PiloteFormScreen(repo: Repository, pilote: PiloteEntity?, onTermine: () -> U
 
     Page(if (pilote == null) "Nouveau pilote" else "Fiche pilote", onBack = onTermine) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Champ("N° de licence *", licence, { licence = it })
+            Champ("N° de pilote (dossard)", numeroPilote, { saisie ->
+                numeroPilote = saisie.filter { it.isDigit() }
+                categorie = RegleCategorie.deduire(numeroPilote.toIntOrNull(), regleOpen)
+            }, numerique = true)
+            Deroulant("Catégorie", Categorie.values().toList(), categorie, { it.libelle }, { categorie = it })
+            Text(
+                if (regleOpen.isBlank()) "Aucun numéro open défini (écran des pilotes) : catégorie pompier par défaut."
+                else "Numéros « open » : $regleOpen.",
+                color = Gris, fontSize = 12.sp
+            )
             Champ("Nom *", nom, { nom = it })
             Champ("Prénom *", prenom, { prenom = it })
             Champ("Département", departement, { departement = it })

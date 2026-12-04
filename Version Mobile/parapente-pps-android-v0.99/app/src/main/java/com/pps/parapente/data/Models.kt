@@ -95,16 +95,126 @@ fun Role.peutModifierPlanning(): Boolean = this == Role.ADMINISTRATEUR || this =
 
 val PiloteEntity.nomComplet: String get() = "$prenom $nom".trim()
 
-/** Filtre de classement : mixte (hommes + femmes), hommes seulement ou femmes seulement. */
+/** Filtre de classement : général (hommes + femmes), hommes seulement ou femmes seulement. */
 enum class FiltreGenre(val libelle: String, val valeur: String?) {
-    MIXTE("Mixte (hommes + femmes)", null),
+    GENERAL("Général (hommes + femmes)", null),
     HOMMES("Hommes", "Homme"),
     FEMMES("Femmes", "Femme")
 }
 
-/** Vrai si le pilote appartient au classement demandé (le mixte accepte tout le monde, même sans genre). */
+/** Vrai si le pilote appartient au classement demandé (le général accepte tout le monde, même sans genre). */
 fun PiloteEntity.correspond(filtre: FiltreGenre): Boolean =
     filtre.valeur == null || genre?.trim().equals(filtre.valeur, ignoreCase = true)
+
+/** Catégorie d'un pilote : pompier (championnat) ou open (hors championnat). */
+enum class Categorie(val libelle: String) {
+    POMPIER("Pompier"),
+    OPEN("Open");
+
+    companion object {
+        /** Valeur enregistrée en base ; tout ce qui n'est pas OPEN est POMPIER. */
+        fun depuisCode(code: String?): Categorie =
+            if (code?.trim().equals(OPEN.name, ignoreCase = true)) OPEN else POMPIER
+    }
+}
+
+val PiloteEntity.categorieEnum: Categorie get() = Categorie.depuisCode(categorie)
+
+/** Filtre de classement par catégorie. */
+enum class FiltreCategorie(val libelle: String, val categorie: Categorie?) {
+    TOUTES("Toutes catégories", null),
+    POMPIER("Pompiers (championnat)", Categorie.POMPIER),
+    OPEN("Open (hors championnat)", Categorie.OPEN);
+
+    fun accepte(p: PiloteEntity?): Boolean = categorie == null || (p != null && p.categorieEnum == categorie)
+}
+
+/** Nature d'une ligne de l'historique des points. */
+enum class TypeActionPoints(val libelle: String) {
+    SAISIE("Saisie"),
+    MODIFICATION("Modification"),
+    DISQUALIFICATION("Disqualification"),
+    RECALCUL_BAREME("Recalcul du barème"),
+    SUPPRESSION("Suppression");
+
+    companion object {
+        fun depuisCode(code: String?): TypeActionPoints =
+            values().firstOrNull { it.name.equals(code?.trim(), ignoreCase = true) } ?: MODIFICATION
+    }
+}
+
+/** Écart de points apporté par l'action (positif = gain). */
+val HistoriquePointEntity.ecart: Double get() = (pointsApres ?: 0.0) - (pointsAvant ?: 0.0)
+
+val HistoriquePointEntity.type: TypeActionPoints get() = TypeActionPoints.depuisCode(typeAction)
+
+/** 700.0 -> "700", 12.5 -> "12,5" */
+fun formaterPointsHistorique(points: Double): String =
+    if (points == Math.rint(points)) points.toLong().toString()
+    else String.format(java.util.Locale.FRANCE, "%.2f", points).trimEnd('0')
+
+/**
+ * Phrase du journal, par exemple :
+ * Bénévole [user40] : Participant [Jean Dupont] gagne 700 pts en catégorie Pompier-H sur « Marche & Vol »
+ */
+fun HistoriquePointEntity.message(): String {
+    val role = auteurRole?.trim()?.takeIf { it.isNotEmpty() }
+        ?.let { code -> Role.values().firstOrNull { it.name == code }?.libelle ?: code } ?: "Utilisateur"
+    val sb = StringBuilder("$role [${auteur ?: "inconnu"}] : Participant [${piloteNom?.trim() ?: "?"}] ")
+    val e = ecart
+    when {
+        type == TypeActionPoints.SUPPRESSION -> {
+            sb.append("voit son résultat supprimé")
+            if (e != 0.0) sb.append(" et perd ${formaterPointsHistorique(-e)} pts")
+        }
+        e > 0 -> sb.append("gagne ${formaterPointsHistorique(e)} pts")
+        e < 0 -> sb.append("perd ${formaterPointsHistorique(-e)} pts")
+        else -> sb.append("reste à ${formaterPointsHistorique(pointsApres ?: 0.0)} pts")
+    }
+    if (!categorie.isNullOrBlank()) sb.append(" en catégorie $categorie")
+    if (!epreuveNom.isNullOrBlank()) sb.append(" sur « $epreuveNom »")
+    if (!motif.isNullOrBlank()) sb.append(" pour « ${motif.trim()} »")
+    if (type == TypeActionPoints.DISQUALIFICATION) sb.append(" (disqualification)")
+    if (type == TypeActionPoints.RECALCUL_BAREME) sb.append(" (recalcul du barème)")
+    return sb.toString()
+}
+
+/** "POMPIER" + "Homme" -> "Pompier-H" ; sans genre -> "Pompier". */
+fun libelleCategorieHistorique(p: PiloteEntity): String {
+    val base = p.categorieEnum.libelle
+    val g = p.genre?.trim()
+    return if (g.isNullOrEmpty()) base else base + "-" + g.substring(0, 1).uppercase()
+}
+
+/**
+ * Règle qui déduit la catégorie d'un pilote à partir de son numéro, comme categories.properties sur PC.
+ * Exemple de règle : "46, 100-199" (numéros réservés aux pilotes open, bornes comprises).
+ */
+object RegleCategorie {
+    /** Plages [début, fin] ; les morceaux mal écrits sont ignorés. */
+    fun analyser(regle: String?): List<IntRange> {
+        if (regle.isNullOrBlank()) return emptyList()
+        return regle.split(',', ';').mapNotNull { morceau ->
+            val m = morceau.trim()
+            if (m.isEmpty()) return@mapNotNull null
+            val tiret = m.indexOf('-', 1)
+            if (tiret > 0) {
+                val a = m.substring(0, tiret).trim().toIntOrNull() ?: return@mapNotNull null
+                val b = m.substring(tiret + 1).trim().toIntOrNull() ?: return@mapNotNull null
+                minOf(a, b)..maxOf(a, b)
+            } else {
+                m.toIntOrNull()?.let { it..it }
+            }
+        }
+    }
+
+    fun deduire(numeroPilote: Int?, regle: String?): Categorie =
+        if (numeroPilote != null && analyser(regle).any { numeroPilote in it }) Categorie.OPEN else Categorie.POMPIER
+
+    /** Texte de la règle nettoyée : "46, 100-199". */
+    fun description(regle: String?): String =
+        analyser(regle).joinToString(", ") { if (it.first == it.last) "${it.first}" else "${it.first}-${it.last}" }
+}
 
 val PiloteEntity.age: Int
     get() = anneeNaissance?.let { Calendar.getInstance().get(Calendar.YEAR) - it } ?: 0
@@ -112,6 +222,10 @@ val PiloteEntity.age: Int
 /** Texte affiché dans les listes déroulantes. */
 fun PiloteEntity.libelle(): String =
     nomComplet + if (numeroLicence.isNotBlank()) " (n°$numeroLicence)" else ""
+
+/** "Pilote n°12 · Open", "Pompier" si pas de numéro. */
+fun PiloteEntity.dossardEtCategorie(): String =
+    (numeroPilote?.let { "Pilote n°$it · " } ?: "") + categorieEnum.libelle
 
 fun ResultatEntity.valeurs(): Map<String, Double> {
     val objet = JSONObject(valeursJson)

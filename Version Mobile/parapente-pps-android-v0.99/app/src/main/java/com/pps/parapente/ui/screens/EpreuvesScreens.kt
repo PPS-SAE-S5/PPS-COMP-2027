@@ -74,7 +74,7 @@ fun EpreuvesScreen(repo: Repository, onBack: () -> Unit, onOuvrir: (EpreuveCompl
 
     Page("Gestion des épreuves", onBack) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             BoutonPrincipal("+ Nouvelle épreuve") { onOuvrir(null) }
@@ -186,7 +186,7 @@ fun EpreuveFormScreen(repo: Repository, existante: EpreuveComplete?, onTermine: 
 
     Page(if (existante == null) "Nouvelle épreuve" else "Modifier l'épreuve", onBack = onTermine) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
