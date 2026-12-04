@@ -10,6 +10,9 @@ public class RapportSync {
     public int planningRecu, planningEnvoye, planningSupprime;   // journées + ateliers
     public int pilotesSupprimes, epreuvesSupprimees, inscriptionsSupprimees, resultatsSupprimes, utilisateursSupprimes;
 
+    /** Comptes créés en local et non envoyés : un compte du même identifiant existe déjà en ligne */
+    public final java.util.List<String> comptesEnConflit = new java.util.ArrayList<>();
+
     /** Message d'alerte non bloquant (ex: Supabase a refusé une suppression). Null si tout s'est bien passé. */
     public String avertissement;
 

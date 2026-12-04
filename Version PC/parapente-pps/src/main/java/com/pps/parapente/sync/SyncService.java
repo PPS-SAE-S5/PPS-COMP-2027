@@ -387,9 +387,10 @@ public class SyncService {
         List<Integer> envoyes = new ArrayList<>();
         try (Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery(
-                     "SELECT id, identifiant, mot_de_passe, role, actif, updated_at FROM utilisateurs"
+                     "SELECT id, identifiant, mot_de_passe, role, actif, updated_at, a_creer FROM utilisateurs"
                              + (seulementAEnvoyer ? " WHERE a_envoyer = TRUE" : ""))) {
             while (rs.next()) {
+                boolean nouveau = rs.getBoolean("a_creer");
                 JSONObject payload = new JSONObject();
                 payload.put("identifiant", rs.getString("identifiant"));
                 payload.put("mot_de_passe", rs.getString("mot_de_passe"));
@@ -397,20 +398,43 @@ public class SyncService {
                 payload.put("actif", rs.getBoolean("actif"));
                 payload.put("updated_at", versIso(rs.getTimestamp("updated_at")));
 
-                // Fusion par identifiant : évite de créer un doublon si le même identifiant
-                // (ex: "admin") existe déjà côté serveur ou sur un autre appareil.
-                client.envoyer("utilisateurs", payload, "identifiant");
+                if (nouveau) {
+                    // Compte créé ici : AJOUTÉ seulement si l'identifiant n'existe pas en ligne
+                    // Sinon il n'est pas envoyé et reste en attente
+                    String identifiant = rs.getString("identifiant");
+                    if (ComptesSupabase.existe(client, identifiant)) {
+                        rapport.comptesEnConflit.add(identifiant);
+                        continue;
+                    }
+                    client.inserer("utilisateurs", new JSONArray().put(payload));
+                } else {
+                    // Compte déjà en ligne, modifié ici : fusion par identifiant
+                    client.envoyer("utilisateurs", payload, "identifiant");
+                }
                 rapport.utilisateursEnvoyes++;
                 envoyes.add(rs.getInt("id"));
             }
         }
         // Comptes maintenant en ligne (validé avec le reste de la transaction)
-        try (PreparedStatement ps = conn.prepareStatement("UPDATE utilisateurs SET a_envoyer = FALSE WHERE id = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE utilisateurs SET a_envoyer = FALSE, a_creer = FALSE WHERE id = ?")) {
             for (int id : envoyes) {
                 ps.setInt(1, id);
                 ps.executeUpdate();
             }
         }
+        if (!rapport.comptesEnConflit.isEmpty()) {
+            rapport.ajouterAvertissement(messageConflitComptes(rapport.comptesEnConflit));
+        }
+    }
+
+    /** Message affiché quand des comptes créés en local n'ont pas été envoyés (identifiant déjà pris en ligne) */
+    public static String messageConflitComptes(List<String> identifiants) {
+        if (identifiants.size() == 1) {
+            return "Le compte « " + identifiants.get(0) + " » existe déjà en ligne : il n'a pas été envoyé. "
+                    + "Supprimez-le ici ou recréez-le avec un autre identifiant.";
+        }
+        return "Les comptes « " + String.join(" », « ", identifiants) + " » existent déjà en ligne : ils n'ont pas "
+                + "été envoyés. Supprimez-les ici ou recréez-les avec d'autres identifiants.";
     }
 
     //  PILOTES

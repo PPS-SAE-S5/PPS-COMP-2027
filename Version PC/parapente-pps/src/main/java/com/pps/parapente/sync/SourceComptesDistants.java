@@ -18,6 +18,13 @@ public interface SourceComptesDistants {
      * Supprime le compte en ligne sauf si la base en ligne est injoignable ou refuse la suppression. 
      * Ne fait rien si le compte n'existe pas en ligne.
      */
+    /**
+     * Vrai si un compte en ligne porte cet identifiant mais exception si la base en ligne est injoignable
+     */
+    default boolean existe(String identifiant) throws Exception {
+        return trouver(identifiant).isPresent();
+    }
+
     default void supprimer(String identifiant) throws Exception {
         throw new UnsupportedOperationException("Suppression en ligne non disponible");
     }

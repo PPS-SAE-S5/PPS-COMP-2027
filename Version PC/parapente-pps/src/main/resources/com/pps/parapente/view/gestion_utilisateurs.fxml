@@ -42,7 +42,7 @@
                 <Label fx:id="labelErreur" styleClass="erreur" wrapText="true" managed="false" visible="false"/>
                 <Label fx:id="labelInfo" style="-fx-text-fill:#27ae60; -fx-font-weight:bold;" wrapText="true" managed="false" visible="false"/>
 
-                <Button text="Créer le compte" styleClass="bouton-principal" onAction="#creerCompte"/>
+                <Button fx:id="boutonCreer" text="Créer le compte" styleClass="bouton-principal" onAction="#creerCompte"/>
 
                 <Separator/>
                 <Label text="Compte sélectionné" styleClass="sous-titre"/>

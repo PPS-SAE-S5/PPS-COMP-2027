@@ -141,6 +141,9 @@ public class VerificationComptesService {
 
         Plan plan = new Plan();
         for (CompteLocal local : locaux) {
+            // Compte créé en local et pas encore envoyé : ni supprimé (il est normal qu'il manque en ligne), ni remplacé
+            // par un compte en ligne du même nom (conflit signalé à l'envoi)
+            if (local.isACreer()) continue;
             String cle = cle(local.getIdentifiant());
             CompteDistant distant = parIdentifiant.get(cle);
             if (distant == null) {

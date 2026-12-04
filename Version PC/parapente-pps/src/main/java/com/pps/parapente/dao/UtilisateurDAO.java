@@ -33,7 +33,7 @@ public class UtilisateurDAO {
     }
 
     public void creer(Utilisateur u) throws SQLException {
-        String sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe, role, pilote_id, actif, a_envoyer) VALUES (?,?,?,?,?,TRUE)";
+        String sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe, role, pilote_id, actif, a_envoyer, a_creer) VALUES (?,?,?,?,?,TRUE,TRUE)";
         try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, u.getIdentifiant());
             ps.setString(2, u.getMotDePasseHache());
@@ -96,10 +96,11 @@ public class UtilisateurDAO {
     public List<CompteLocal> listerPourVerification() throws SQLException {
         List<CompteLocal> liste = new ArrayList<>();
         try (Statement st = DatabaseManager.getConnection().createStatement();
-             ResultSet rs = st.executeQuery("SELECT id, identifiant, updated_at FROM utilisateurs")) {
+             ResultSet rs = st.executeQuery("SELECT id, identifiant, updated_at, a_creer FROM utilisateurs")) {
             while (rs.next()) {
                 Timestamp ts = rs.getTimestamp("updated_at");
-                liste.add(new CompteLocal(rs.getInt("id"), rs.getString("identifiant"), ts != null ? ts.toInstant() : null));
+                liste.add(new CompteLocal(rs.getInt("id"), rs.getString("identifiant"), ts != null ? ts.toInstant() : null,
+                        rs.getBoolean("a_creer")));
             }
         }
         return liste;
@@ -108,7 +109,7 @@ public class UtilisateurDAO {
     /** Ajoute en local un compte lu en ligne, avec sa date de modification en ligne */
     public void creerDepuisEnLigne(String identifiant, String motDePasseHache, Role role, boolean actif, Instant majLe)
             throws SQLException {
-        String sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe, role, actif, updated_at, a_envoyer) VALUES (?,?,?,?,?,FALSE)";
+        String sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe, role, actif, updated_at, a_envoyer, a_creer) VALUES (?,?,?,?,?,FALSE,FALSE)";
         try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
             ps.setString(1, identifiant);
             ps.setString(2, motDePasseHache);
@@ -138,16 +139,24 @@ public class UtilisateurDAO {
         private final int id;
         private final String identifiant;
         private final Instant majLe;
+        /** Créé en local et jamais envoyé en ligne */
+        private final boolean aCreer;
 
         public CompteLocal(int id, String identifiant, Instant majLe) {
+            this(id, identifiant, majLe, false);
+        }
+
+        public CompteLocal(int id, String identifiant, Instant majLe, boolean aCreer) {
             this.id = id;
             this.identifiant = identifiant;
             this.majLe = majLe;
+            this.aCreer = aCreer;
         }
 
         public int getId() { return id; }
         public String getIdentifiant() { return identifiant; }
         public Instant getMajLe() { return majLe; }
+        public boolean isACreer() { return aCreer; }
     }
 
     private Utilisateur mapper(ResultSet rs) throws SQLException {

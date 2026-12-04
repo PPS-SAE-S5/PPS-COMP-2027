@@ -56,6 +56,25 @@ public class ComptesSupabase implements SourceComptesDistants {
         }
     }
 
+    @Override
+    public boolean existe(String identifiant) throws Exception {
+        return existe(client, identifiant);
+    }
+
+    /**
+     * Recherche sans tenir compte des majuscules 
+     * Utilisée aussi par la synchronisation avant d'ajouter un compte créé en local
+     */
+    static boolean existe(SupabaseClient client, String identifiant) throws Exception {
+        return !client.recupererOu("utilisateurs", "identifiant", filtreSansCasse(identifiant)).isEmpty();
+    }
+
+    /** Filtre PostgREST pour une recherche insensible à la casse */
+    static String filtreSansCasse(String identifiant) {
+        String motif = identifiant.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return "identifiant=ilike." + URLEncoder.encode(motif, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
     private static String encoder(String identifiant) {
         return URLEncoder.encode(identifiant.trim(), StandardCharsets.UTF_8).replace("+", "%20");
     }
