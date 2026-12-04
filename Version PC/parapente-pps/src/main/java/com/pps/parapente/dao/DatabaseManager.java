@@ -4,7 +4,6 @@ import com.pps.parapente.util.DossierDonnees;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -63,9 +62,6 @@ public final class DatabaseManager {
         }
     }
 
-    public static Path getDataDirectory() {
-        return DossierDonnees.racine();
-    }
 
     /** URL JDBC de la base (en gros l'identification) + barres obliques pour que le H2 local accepte aussi les chemins Windows */
     static String urlBase() {

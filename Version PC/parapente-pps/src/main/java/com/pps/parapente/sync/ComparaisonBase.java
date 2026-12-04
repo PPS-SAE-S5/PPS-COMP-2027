@@ -35,10 +35,6 @@ public class ComparaisonBase {
             this.parTable = parTable;
         }
 
-        public int getTotal() {
-            return parTable.values().stream().mapToInt(Integer::intValue).sum();
-        }
-
         /** Tables qui ont au moins une ligne en retard : "pilotes" → 2 */
         public Map<String, Integer> getParTable() {
             Map<String, Integer> nonVides = new LinkedHashMap<>();

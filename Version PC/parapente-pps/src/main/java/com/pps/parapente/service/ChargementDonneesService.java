@@ -28,19 +28,15 @@ public class ChargementDonneesService {
     public static final class Resultat {
         private final Etat etat;
         private final String message;
-        private final RapportSync rapport;
 
-        Resultat(Etat etat, String message, RapportSync rapport) {
+        Resultat(Etat etat, String message) {
             this.etat = etat;
             this.message = message == null ? "" : message;
-            this.rapport = rapport;
         }
 
         public Etat getEtat() { return etat; }
         /** Message à afficher, vide si rien à signaler */
         public String getMessage() { return message; }
-        /** Détail de ce qui a été reçu, null si rien n'a été chargé */
-        public RapportSync getRapport() { return rapport; }
     }
 
     /** Récupération en ligne (merci de ne pas faire de vrai récupération en ligne dans les tests) */
@@ -67,16 +63,15 @@ public class ChargementDonneesService {
         try {
             config = configuration.get();
         } catch (RuntimeException e) {
-            return new Resultat(Etat.ECHEC, String.format(MESSAGE_ECHEC, raison(e)), null);
+            return new Resultat(Etat.ECHEC, String.format(MESSAGE_ECHEC, raison(e)));
         }
         if (config == null || !config.estConfigure()) {
-            return new Resultat(Etat.NON_CONFIGURE, "", null);
+            return new Resultat(Etat.NON_CONFIGURE, "");
         }
-        RapportSync rapport;
         try {
-            rapport = recuperation.recevoir(config);
+            recuperation.recevoir(config);
         } catch (Exception e) {
-            return new Resultat(Etat.ECHEC, String.format(MESSAGE_ECHEC, raison(e)), null);
+            return new Resultat(Etat.ECHEC, String.format(MESSAGE_ECHEC, raison(e)));
         }
         try {
             config.setDerniereSync(LocalDateTime.now().format(SyncConfig.FORMAT_DATE));
@@ -84,7 +79,7 @@ public class ChargementDonneesService {
         } catch (Exception ignoree) {
             // Date de dernière synchro non enregistrée : sans effet sur les données chargées
         }
-        return new Resultat(Etat.CHARGE, "", rapport);
+        return new Resultat(Etat.CHARGE, "");
     }
 
     /** Raison lisible d'un echec */

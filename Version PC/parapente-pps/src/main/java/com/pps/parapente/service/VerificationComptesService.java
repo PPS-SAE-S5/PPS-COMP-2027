@@ -54,20 +54,14 @@ public class VerificationComptesService {
     public static final class Resultat {
         private final Etat etat;
         private final String message;
-        private final int supprimes;
-        private final int misAJour;
 
-        Resultat(Etat etat, String message, int supprimes, int misAJour) {
+        Resultat(Etat etat, String message) {
             this.etat = etat;
             this.message = message == null ? "" : message;
-            this.supprimes = supprimes;
-            this.misAJour = misAJour;
         }
 
         public Etat getEtat() { return etat; }
         public String getMessage() { return message; }
-        public int getSupprimes() { return supprimes; }
-        public int getMisAJour() { return misAJour; }
     }
 
     /** Ce qu'il faut changer en local pour être à jour */
@@ -99,7 +93,7 @@ public class VerificationComptesService {
         etape.accept("Connexion à la base en ligne…");
         Optional<SourceComptesDistants> distante = source.get();
         if (distante.isEmpty()) {
-            return new Resultat(Etat.NON_CONFIGURE, MESSAGE_NON_CONFIGURE, 0, 0);
+            return new Resultat(Etat.NON_CONFIGURE, MESSAGE_NON_CONFIGURE);
         }
         List<CompteDistant> comptesEnLigne;
         try {
@@ -108,21 +102,21 @@ public class VerificationComptesService {
             // Cause réelle dans le message (délai dépassé, pas de réseau, refus de Supabase avec son code...)
             System.err.println("Vérification des comptes : lecture en ligne impossible");
             e.printStackTrace();
-            return new Resultat(Etat.HORS_LIGNE, String.format(MESSAGE_HORS_LIGNE, raison(e)), 0, 0);
+            return new Resultat(Etat.HORS_LIGNE, String.format(MESSAGE_HORS_LIGNE, raison(e)));
         }
 
         etape.accept("Comparaison des comptes avec la base en ligne…");
         if (comptesEnLigne.isEmpty()) {
-            return new Resultat(Etat.BASE_EN_LIGNE_VIDE, MESSAGE_BASE_VIDE, 0, 0);
+            return new Resultat(Etat.BASE_EN_LIGNE_VIDE, MESSAGE_BASE_VIDE);
         }
         Plan plan = comparer(utilisateurDAO.listerPourVerification(), comptesEnLigne);
         if (plan.aSupprimer.isEmpty() && plan.aMettreAJour.isEmpty()) {
-            return new Resultat(Etat.A_JOUR, "", 0, 0);
+            return new Resultat(Etat.A_JOUR, "");
         }
 
         etape.accept("Mise à jour des comptes de cet ordinateur…");
         appliquer(plan);
-        return new Resultat(Etat.A_JOUR, "", plan.aSupprimer.size(), plan.aMettreAJour.size());
+        return new Resultat(Etat.A_JOUR, "");
     }
 
     /** Recrée le compte invité s'il a disparu de la base locale */

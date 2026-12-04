@@ -197,7 +197,7 @@ public class SyncService {
      * 
      * Pour : pilotes, épreuves, inscriptions, résultats , ils sont supprimés en ligne donc pour tous les appareils.
      * Les comptes de cet ordinateur sont envoyés mais aucun compte n'est supprimé en ligne : 
-     * Donc concrétement un ordinateur ne contient que les comptes qui s'y sont connectés
+     * Donc concrètement un ordinateur ne contient que les comptes qui s'y sont connectés
      */
     public RapportSync envoyerVersSupabase() throws Exception {
         RapportSync rapport = new RapportSync();
@@ -732,9 +732,7 @@ public class SyncService {
 
     //  PLANNING (journées > ateliers > épreuves)
 
-    private static final String MESSAGE_PLANNING_ABSENT =
-            "Le planning (journées et ateliers) n'a pas été synchronisé : les tables correspondantes n'existent pas encore en ligne. " +
-                    "Exécutez une fois le script supabase_migration_v5_planning.sql dans l'éditeur SQL de Supabase, puis recommencez.";
+    private static final String MESSAGE_PLANNING_ABSENT = "Le planning (journées et ateliers) n'a pas été synchronisé : les tables correspondantes n'existent pas encore en ligne. ";
 
     /**
      * Réception du planning sans jamais bloquer le reste de la synchronisation : si les tables n'existent pas

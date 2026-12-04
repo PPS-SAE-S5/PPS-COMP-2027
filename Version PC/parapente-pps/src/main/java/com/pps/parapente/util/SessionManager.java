@@ -15,5 +15,4 @@ public final class SessionManager {
 
     public static Utilisateur getUtilisateurConnecte() { return utilisateurConnecte; }
 
-    public static boolean estConnecte() { return utilisateurConnecte != null; }
 }

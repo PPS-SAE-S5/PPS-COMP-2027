@@ -22,7 +22,6 @@ public class SyncConfig {
 
     private String url = "";
     private String cleAnon = "";
-    private boolean syncAuto = false;
     private String derniereSync = "";
 
     public static SyncConfig charger() {
@@ -33,7 +32,6 @@ public class SyncConfig {
                 props.load(in);
                 config.url = props.getProperty("supabase.url", "");
                 config.cleAnon = props.getProperty("supabase.anonKey", "");
-                config.syncAuto = Boolean.parseBoolean(props.getProperty("supabase.autoSync", "false"));
                 config.derniereSync = props.getProperty("supabase.derniereSync", "");
             } catch (IOException ignorée) {
                 // Fichier illisible : on repart sur une configuration vide plutôt que de bloquer l'application.
@@ -46,7 +44,6 @@ public class SyncConfig {
         Properties props = new Properties();
         props.setProperty("supabase.url", url == null ? "" : url.trim());
         props.setProperty("supabase.anonKey", cleAnon == null ? "" : cleAnon.trim());
-        props.setProperty("supabase.autoSync", String.valueOf(syncAuto));
         props.setProperty("supabase.derniereSync", derniereSync == null ? "" : derniereSync);
         try {
             if (FICHIER.getParent() != null) Files.createDirectories(FICHIER.getParent());
@@ -68,8 +65,6 @@ public class SyncConfig {
     public String getCleAnon() { return cleAnon; }
     public void setCleAnon(String cleAnon) { this.cleAnon = cleAnon; }
 
-    public boolean isSyncAuto() { return syncAuto; }
-    public void setSyncAuto(boolean syncAuto) { this.syncAuto = syncAuto; }
 
     public String getDerniereSync() { return derniereSync; }
     public void setDerniereSync(String derniereSync) { this.derniereSync = derniereSync; }

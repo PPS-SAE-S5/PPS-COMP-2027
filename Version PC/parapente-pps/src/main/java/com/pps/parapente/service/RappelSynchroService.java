@@ -27,19 +27,16 @@ public class RappelSynchroService {
     /** État affiché : couleur, texte et possibilité de synchroniser */
     public static final class Bandeau {
         private final Etat etat;
-        private final int aEnvoyer;
         private final boolean configure;
         private final String message;
 
-        Bandeau(Etat etat, int aEnvoyer, boolean configure, String message) {
+        Bandeau(Etat etat, boolean configure, String message) {
             this.etat = etat;
-            this.aEnvoyer = aEnvoyer;
             this.configure = configure;
             this.message = message;
         }
 
         public Etat getEtat() { return etat; }
-        public int getAEnvoyer() { return aEnvoyer; }
         /** Faux si l'URL ou la clé Supabase manque : le bouton de synchronisation est alors inutile */
         public boolean isConfigure() { return configure; }
         public String getMessage() { return message; }
@@ -129,12 +126,12 @@ public class RappelSynchroService {
         int n = compteur.compter();
         boolean configure = estConfigure();
         if (n == 0) {
-            return new Bandeau(Etat.A_JOUR, 0, configure,
+            return new Bandeau(Etat.A_JOUR, configure,
                     "Tous les " + libelles.nom + "s de cet ordinateur ont été envoyés.");
         }
         String suite = configure ? " vers la base en ligne."
                 : " : synchronisation en ligne non configurée (écran « Synchronisation en ligne »).";
-        return new Bandeau(Etat.A_ENVOYER, n, configure, enAttente(n, "n'a pas encore été envoyé",
+        return new Bandeau(Etat.A_ENVOYER, configure, enAttente(n, "n'a pas encore été envoyé",
                 "n'ont pas encore été envoyés") + suite);
     }
 
