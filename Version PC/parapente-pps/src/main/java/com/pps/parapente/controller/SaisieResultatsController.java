@@ -6,8 +6,10 @@ import com.pps.parapente.model.*;
 import com.pps.parapente.service.CalculService;
 import com.pps.parapente.service.EpreuveService;
 import com.pps.parapente.service.PiloteService;
+import com.pps.parapente.service.RappelSynchroService;
 import com.pps.parapente.util.SceneManager;
 import com.pps.parapente.util.SessionManager;
+import com.pps.parapente.vue.BandeauSynchro;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
@@ -30,6 +32,10 @@ public class SaisieResultatsController {
     @FXML private TextField champMotif;
     @FXML private Label labelErreur;
     @FXML private Label labelInfo;
+    @FXML private Button boutonEnregistrer;
+
+    // Bandeau de synchronisation des scores
+    @FXML private BandeauSynchro bandeauSynchro;
 
     @FXML private TableView<Resultat> tableResultats;
     @FXML private TableColumn<Resultat, String> colPiloteNom;
@@ -49,6 +55,15 @@ public class SaisieResultatsController {
     public void initialize() {
         configurerColonnesResultats();
         chargerEpreuves();
+        // La saisie est bloquée pendant la synchronisation pour que la base locale ne change pas
+        bandeauSynchro.brancher(RappelSynchroService.pourScores(), enCours -> {
+            boutonEnregistrer.setDisable(enCours);
+            comboEpreuve.setDisable(enCours);
+            comboPilote.setDisable(enCours);
+        }, () -> {
+            // Les scores reçus changent la liste des résultats affichés
+            if (comboEpreuve.getValue() != null) chargerTableResultats(comboEpreuve.getValue());
+        });
 
         comboEpreuve.valueProperty().addListener((obs, ancien, nouveau) -> {
             if (nouveau != null) {
@@ -202,6 +217,7 @@ public class SaisieResultatsController {
             champMotif.clear();
             afficherInfo("Résultat enregistré pour " + pilote.getNomComplet() + ".");
             chargerTableResultats(epreuve);
+            bandeauSynchro.actualiser();
         } catch (IllegalStateException | IllegalArgumentException e) {
             afficherErreur("Erreur de calcul : " + MessageErreurUtil.traduire(e));
         } catch (SQLException e) {

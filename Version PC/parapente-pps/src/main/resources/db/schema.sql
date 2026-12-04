@@ -115,6 +115,14 @@ ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP;
 UPDATE utilisateurs SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL;
 ALTER TABLE utilisateurs ALTER COLUMN updated_at SET DEFAULT CURRENT_TIMESTAMP;
 
+-- compte créé ou modifié sur cet ordinateur et pas encore envoyé en ligne.
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS a_envoyer BOOLEAN DEFAULT FALSE;
+
+-- Compte créé sur cet ordinateur et jamais envoyé : à l'envoi, il est AJOUTÉ en ligne seulement si
+-- l'identifiant n'y existe pas déjà (sinon il resterait en attente, pour ne jamais remplacer un compte existant).
+-- La vérification des comptes au démarrage ne le supprime pas et ne le modifie pas tant qu'il n'est pas envoyé.
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS a_creer BOOLEAN DEFAULT FALSE;
+
 ALTER TABLE pilotes ALTER COLUMN IF EXISTS caserne RENAME TO departement;
 ALTER TABLE pilotes ADD COLUMN IF NOT EXISTS uuid VARCHAR(36);
 ALTER TABLE pilotes ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP;
@@ -159,6 +167,10 @@ UPDATE resultats SET uuid = RANDOM_UUID() WHERE uuid IS NULL;
 UPDATE resultats SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL;
 ALTER TABLE resultats ALTER COLUMN uuid SET DEFAULT RANDOM_UUID();
 ALTER TABLE resultats ALTER COLUMN updated_at SET DEFAULT CURRENT_TIMESTAMP;
+
+-- Résultat saisi ou modifié sur cet ordinateur et pas encore envoyé en ligne
+-- Vrai pour les résultats déjà présents : on ne sait pas s'ils ont été envoyés (une synchronisation suffit)
+ALTER TABLE resultats ADD COLUMN IF NOT EXISTS a_envoyer BOOLEAN DEFAULT TRUE;
 
 -- ============================================================
 -- "catégorie" (texte libre) remplacé par "genre" (Homme / Femme) - version 0.4

@@ -10,24 +10,6 @@ import java.util.List;
  */
 public class InscriptionDAO {
 
-    public void inscrire(int piloteId, int epreuveId) throws SQLException {
-        String sql = "MERGE INTO inscriptions_epreuve (pilote_id, epreuve_id) KEY(pilote_id, epreuve_id) VALUES (?, ?)";
-        try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
-            ps.setInt(1, piloteId);
-            ps.setInt(2, epreuveId);
-            ps.executeUpdate();
-        }
-    }
-
-    public void desinscrire(int piloteId, int epreuveId) throws SQLException {
-        String sql = "DELETE FROM inscriptions_epreuve WHERE pilote_id=? AND epreuve_id=?";
-        try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
-            ps.setInt(1, piloteId);
-            ps.setInt(2, epreuveId);
-            ps.executeUpdate();
-        }
-    }
-
     /** Inscrit automatiquement tous les pilotes existants à une épreuve (pratique par défaut). */
     public void inscrireTousLesPilotes(int epreuveId) throws SQLException {
         String sql = "INSERT INTO inscriptions_epreuve (pilote_id, epreuve_id) " +

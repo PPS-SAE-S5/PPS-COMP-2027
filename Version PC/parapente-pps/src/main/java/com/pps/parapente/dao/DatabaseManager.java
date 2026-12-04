@@ -1,10 +1,9 @@
 package com.pps.parapente.dao;
 
+import com.pps.parapente.util.DossierDonnees;
+
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -12,15 +11,10 @@ import java.sql.Statement;
 
 /**
  * Gère la connexion à la base H2 embarquée, stockée en LOCAL dans un fichier
- * (dossier "data/" à côté de l'application). Aucune connexion internet n'est requise :
- * cela répond à l'exigence "stockage des données en local en cas d'absence d'internet".
  */
 public final class DatabaseManager {
 
-    // Fichier local : data/pps_championnat.mv.db
-    private static final String DATA_DIR = "data";
-    private static final String DB_NAME = "pps_championnat";
-    private static final String URL = "jdbc:h2:file:./" + DATA_DIR + "/" + DB_NAME + ";AUTO_SERVER=TRUE";
+    // Fichier local : PPS_LOCAL/pps_championnat.mv.db
     private static final String USER = "sa";
     private static final String PASSWORD = "";
 
@@ -31,11 +25,12 @@ public final class DatabaseManager {
     public static synchronized Connection getConnection() throws SQLException {
         if (connexionUnique == null || connexionUnique.isClosed()) {
             try {
-                Files.createDirectories(Paths.get(DATA_DIR));
+                DossierDonnees.preparer();
             } catch (IOException e) {
-                throw new SQLException("Impossible de créer le dossier de données local", e);
+                throw new SQLException("Impossible de créer le dossier de données local "
+                        + DossierDonnees.racine(), e);
             }
-            connexionUnique = DriverManager.getConnection(URL, USER, PASSWORD);
+            connexionUnique = DriverManager.getConnection(urlBase(), USER, PASSWORD);
         }
         return connexionUnique;
     }
@@ -67,7 +62,10 @@ public final class DatabaseManager {
         }
     }
 
-    public static Path getDataDirectory() {
-        return Paths.get(DATA_DIR).toAbsolutePath();
+
+    /** URL JDBC de la base (en gros l'identification) + barres obliques pour que le H2 local accepte aussi les chemins Windows */
+    static String urlBase() {
+        String chemin = DossierDonnees.fichier(DossierDonnees.NOM_BASE).toString().replace('\\', '/');
+        return "jdbc:h2:file:" + chemin + ";AUTO_SERVER=TRUE";
     }
 }

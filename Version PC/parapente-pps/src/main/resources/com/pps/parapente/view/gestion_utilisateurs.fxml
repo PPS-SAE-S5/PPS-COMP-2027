@@ -2,14 +2,20 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import com.pps.parapente.vue.BandeauSynchro?>
 
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.pps.parapente.controller.GestionUtilisateursController" prefWidth="900" prefHeight="620">
     <top>
-        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="bandeau">
-            <Button text="&#8592; Retour" styleClass="bouton-secondaire" onAction="#retour"/>
-            <Label text="Gestion des comptes" style="-fx-font-size:18px; -fx-font-weight:bold;"/>
-        </HBox>
+        <VBox>
+            <HBox alignment="CENTER_LEFT" spacing="12" styleClass="bandeau">
+                <Button text="&#8592; Retour" styleClass="bouton-secondaire" onAction="#retour"/>
+                <Label text="Gestion des comptes" style="-fx-font-size:18px; -fx-font-weight:bold;"/>
+            </HBox>
+
+            <!-- Bandeau de synchronisation des comptes -->
+            <BandeauSynchro fx:id="bandeauSynchro"/>
+        </VBox>
     </top>
     <center>
         <TableView fx:id="tableUtilisateurs" BorderPane.alignment="CENTER">
@@ -36,7 +42,7 @@
                 <Label fx:id="labelErreur" styleClass="erreur" wrapText="true" managed="false" visible="false"/>
                 <Label fx:id="labelInfo" style="-fx-text-fill:#27ae60; -fx-font-weight:bold;" wrapText="true" managed="false" visible="false"/>
 
-                <Button text="Créer le compte" styleClass="bouton-principal" onAction="#creerCompte"/>
+                <Button fx:id="boutonCreer" text="Créer le compte" styleClass="bouton-principal" onAction="#creerCompte"/>
 
                 <Separator/>
                 <Label text="Compte sélectionné" styleClass="sous-titre"/>

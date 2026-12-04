@@ -3,10 +3,15 @@ package com.pps.parapente.controller;
 import com.pps.parapente.dao.UtilisateurDAO;
 import com.pps.parapente.model.Role;
 import com.pps.parapente.model.Utilisateur;
+import com.pps.parapente.service.CreationCompteService;
+import com.pps.parapente.service.RappelSynchroService;
+import com.pps.parapente.service.SuppressionCompteService;
 import com.pps.parapente.util.MessageErreurUtil;
 import com.pps.parapente.util.SceneManager;
 import com.pps.parapente.util.SecuriteUtil;
 import com.pps.parapente.util.SessionManager;
+import com.pps.parapente.vue.BandeauSynchro;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -18,6 +23,9 @@ import java.sql.SQLException;
 public class GestionUtilisateursController {
 
     @FXML private TableView<Utilisateur> tableUtilisateurs;
+    @FXML private Button boutonCreer;
+    // Bandeau de synchronisation des comptes
+    @FXML private BandeauSynchro bandeauSynchro;
     @FXML private TableColumn<Utilisateur, String> colIdentifiant;
     @FXML private TableColumn<Utilisateur, String> colRole;
     @FXML private TableColumn<Utilisateur, String> colActif;
@@ -47,12 +55,24 @@ public class GestionUtilisateursController {
         tableUtilisateurs.getSelectionModel().selectedItemProperty().addListener((obs, ancien, nouveau) -> afficherSelection(nouveau));
         afficherSelection(null);
 
+        // Les comptes ne changent pas pendant l'envoi donc tableau et formulaires bloqués
+        bandeauSynchro.brancher(RappelSynchroService.pourComptes(), enCours -> {
+            tableUtilisateurs.setDisable(enCours);
+            champIdentifiant.setDisable(enCours);
+            champMotDePasse.setDisable(enCours);
+            champRole.setDisable(enCours);
+            champNouveauMotDePasse.setDisable(enCours);
+            boutonActiver.setDisable(enCours);
+            boutonCreer.setDisable(enCours);
+        }, () -> afficherSelection(tableUtilisateurs.getSelectionModel().getSelectedItem()));
+
         chargerDonnees();
     }
 
     private void chargerDonnees() {
         try {
             donnees.setAll(utilisateurDAO.listerTous());
+            bandeauSynchro.actualiser();
             /* Recharge aussi la sélection affichée (son statut actif a pu changer) */
             Utilisateur selection = tableUtilisateurs.getSelectionModel().getSelectedItem();
             afficherSelection(selection);
@@ -86,24 +106,39 @@ public class GestionUtilisateursController {
             afficherErreur("Identifiant, mot de passe et rôle sont obligatoires.");
             return;
         }
-        try {
-            /* "Jean" et "jean" seraient deux comptes distincts en base mais confondus par la synchronisation : on refuse. */ 
-            for (Utilisateur existant : utilisateurDAO.listerTous()) {
-                if (existant.getIdentifiant().equalsIgnoreCase(identifiant)) {
-                    afficherErreur("Un compte avec cet identifiant existe déjà (les majuscules/minuscules ne comptent pas).");
-                    return;
-                }
+
+        // En arrière-plan : l'identifiant est vérifié dans la base en ligne
+        masquerMessages();
+        afficherInfo("Vérification de l'identifiant « " + identifiant + " »…");
+        boutonCreer.setDisable(true);
+        Thread tache = new Thread(() -> {
+            CreationCompteService.Resultat resultat = null;
+            String erreur = null;
+            try {
+                resultat = new CreationCompteService().creer(identifiant, motDePasse, role);
+            } catch (SQLException | RuntimeException e) {
+                erreur = "Erreur de création : " + MessageErreurUtil.traduire(e);
             }
-            Utilisateur u = new Utilisateur(identifiant, SecuriteUtil.hacher(motDePasse), role);
-            utilisateurDAO.creer(u);
-            chargerDonnees();
-            champIdentifiant.clear();
-            champMotDePasse.clear();
-            champRole.setValue(null);
-            masquerMessages();
-        } catch (SQLException e) {
-            afficherErreur("Erreur (identifiant déjà utilisé ?) : " + MessageErreurUtil.traduire(e));
-        }
+            CreationCompteService.Resultat fin = resultat;
+            String messageErreur = erreur;
+            Platform.runLater(() -> {
+                boutonCreer.setDisable(false);
+                masquerMessages();
+                if (messageErreur != null) {
+                    afficherErreur(messageErreur);
+                } else if (fin.getEtat() != CreationCompteService.Etat.CREE) {
+                    afficherErreur(fin.getMessage());
+                } else {
+                    champIdentifiant.clear();
+                    champMotDePasse.clear();
+                    champRole.setValue(null);
+                    chargerDonnees();
+                    afficherInfo(fin.getMessage());
+                }
+            });
+        }, "creation-compte");
+        tache.setDaemon(true);
+        tache.start();
     }
 
     /** Active ou désactive le compte sélectionné (un compte désactivé ne peut plus se connecter, question de logique finalement... */
@@ -151,6 +186,7 @@ public class GestionUtilisateursController {
             champNouveauMotDePasse.clear();
             masquerMessages();
             afficherInfo("Mot de passe mis à jour pour " + selection.getIdentifiant() + ".");
+            bandeauSynchro.actualiser();
         } catch (SQLException e) {
             afficherErreur("Erreur : " + MessageErreurUtil.traduire(e));
         }
@@ -178,15 +214,35 @@ public class GestionUtilisateursController {
         confirmation.setHeaderText("Suppression d'un compte");
         confirmation.initOwner(SceneManager.getStagePrincipal());
         if (confirmation.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
-        try {
-            utilisateurDAO.supprimer(selection.getId());
-            masquerMessages();
-            afficherInfo("Compte « " + selection.getIdentifiant() + " » supprimé. Pour le supprimer aussi en ligne : "
-                    + "Synchronisation en ligne → « application → base en ligne ».");
-            chargerDonnees();
-        } catch (SQLException e) {
-            afficherErreur("Erreur de suppression : " + MessageErreurUtil.traduire(e));
-        }
+
+        // En arrière-plan : le compte est d'abord supprimé en ligne
+        masquerMessages();
+        afficherInfo("Suppression du compte « " + selection.getIdentifiant() + " »…");
+        tableUtilisateurs.setDisable(true);
+        Thread tache = new Thread(() -> {
+            SuppressionCompteService.Resultat resultat = null;
+            String erreur = null;
+            try {
+                resultat = new SuppressionCompteService().supprimer(selection);
+            } catch (SQLException | RuntimeException e) {
+                erreur = "Erreur de suppression : " + MessageErreurUtil.traduire(e);
+            }
+            SuppressionCompteService.Resultat fin = resultat;
+            String messageErreur = erreur;
+            Platform.runLater(() -> {
+                tableUtilisateurs.setDisable(false);
+                if (messageErreur != null) {
+                    afficherErreur(messageErreur);
+                } else if (fin.getEtat() == SuppressionCompteService.Etat.ECHEC_EN_LIGNE) {
+                    afficherErreur(fin.getMessage());
+                } else {
+                    afficherInfo(fin.getMessage());
+                    chargerDonnees();
+                }
+            });
+        }, "suppression-compte");
+        tache.setDaemon(true);
+        tache.start();
     }
 
     private boolean estCompteConnecte(Utilisateur u) {

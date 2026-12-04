@@ -22,17 +22,35 @@ public class SupabaseClient {
 
     private final String url;
     private final String cleAnon;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final HttpClient http;
+    private final Duration delaiRequete;
 
     public SupabaseClient(String url, String cleAnon) {
-        this.url = (url != null && url.endsWith("/")) ? url.substring(0, url.length() - 1) : url;
-        this.cleAnon = cleAnon;
+        this(url, cleAnon, Duration.ofSeconds(25));
     }
 
-    /** Récupère toutes les lignes d'une table. "select" peut inclure des relations imbriquées
-     *  (ex: "*,epreuve_parametres(*),bareme_points(*)") grâce aux clés étrangères déjà définies. */
+    /** delai : durée maximale d'une requête à 10 s */
+    public SupabaseClient(String url, String cleAnon, Duration delai) {
+        this.url = (url != null && url.endsWith("/")) ? url.substring(0, url.length() - 1) : url;
+        this.cleAnon = cleAnon;
+        this.delaiRequete = delai;
+        Duration delaiConnexion = delai.compareTo(Duration.ofSeconds(10)) < 0 ? delai : Duration.ofSeconds(10);
+        this.http = HttpClient.newBuilder().connectTimeout(delaiConnexion).build();
+    }
+
+    /** Récupère toutes les lignes d'une table. */
     public JSONArray recuperer(String table, String select) throws Exception {
         String requete = url + "/rest/v1/" + table + "?select=" + URLEncoder.encode(select, StandardCharsets.UTF_8);
+        HttpRequest req = requeteBase(requete).GET().build();
+        HttpResponse<String> rep = http.send(req, HttpResponse.BodyHandlers.ofString());
+        verifier(rep, "lecture de la table « " + table + " »");
+        return new JSONArray(rep.body());
+    }
+
+    /** Comme recuperer, avec un filtre PostgREST simple */
+    public JSONArray recupererOu(String table, String select, String filtre) throws Exception {
+        String requete = url + "/rest/v1/" + table + "?select=" + URLEncoder.encode(select, StandardCharsets.UTF_8)
+                + "&" + filtre;
         HttpRequest req = requeteBase(requete).GET().build();
         HttpResponse<String> rep = http.send(req, HttpResponse.BodyHandlers.ofString());
         verifier(rep, "lecture de la table « " + table + " »");
@@ -81,7 +99,7 @@ public class SupabaseClient {
     private HttpRequest.Builder requeteBase(String uri) {
         return HttpRequest.newBuilder()
                 .uri(URI.create(uri))
-                .timeout(Duration.ofSeconds(25))
+                .timeout(delaiRequete)
                 .header("apikey", cleAnon)
                 .header("Authorization", "Bearer " + cleAnon)
                 .header("Content-Type", "application/json");

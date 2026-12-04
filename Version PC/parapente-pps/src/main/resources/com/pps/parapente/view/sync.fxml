@@ -25,7 +25,8 @@
                 <Label text="Clé API publique (Project Settings → API Keys → Publishable key)" styleClass="sous-titre"/>
                 <TextField fx:id="champCle" promptText="sb_publishable_..."/>
 
-                <CheckBox fx:id="checkAuto" text="Au démarrage, récupérer automatiquement les nouveautés de la base en ligne (en arrière-plan ; rien n'est envoyé ni supprimé)"/>
+                <Label text="À chaque connexion, les nouveautés de la base en ligne sont récupérées automatiquement (rien n'est envoyé ni supprimé, les comptes ne sont pas récupérés)."
+                       wrapText="true" style="-fx-text-fill:#7f8c8d; -fx-font-size:11px;"/>
 
                 <Label fx:id="labelDerniereSync" style="-fx-text-fill:#7f8c8d; -fx-font-size:11px;"/>
 
@@ -38,10 +39,10 @@
 
                 <Label text="Choisissez le sens de la synchronisation (comme git pull / git push) :" styleClass="sous-titre"/>
                 <Button text="&#8595;  Synchroniser : base en ligne &#8594; application" styleClass="bouton-principal" maxWidth="Infinity" onAction="#synchroniserVersAppli"/>
-                <Label text="Récupère les données en ligne. L'application devient identique à la base en ligne (ce qui a été supprimé en ligne, y compris les comptes, est supprimé ici)."
+                <Label text="Récupère les données en ligne. L'application devient identique à la base en ligne (ce qui a été supprimé en ligne est supprimé ici). Les comptes ne sont pas concernés."
                        wrapText="true" style="-fx-text-fill:#7f8c8d; -fx-font-size:11px;"/>
                 <Button text="&#8593;  Synchroniser : application &#8594; base en ligne" styleClass="bouton-principal" maxWidth="Infinity" onAction="#synchroniserVersBase"/>
-                <Label text="Envoie vos données vers la base en ligne. La base en ligne devient identique à l'application (ce que vous avez supprimé ici, y compris les comptes, est supprimé en ligne)."
+                <Label text="Envoie vos données vers la base en ligne. La base en ligne devient identique à l'application (ce que vous avez supprimé ici est supprimé en ligne). Les comptes de cet ordinateur sont envoyés, aucun compte n'est supprimé en ligne."
                        wrapText="true" style="-fx-text-fill:#7f8c8d; -fx-font-size:11px;"/>
                 <Button text="Fusionner les deux bases (sans aucune suppression)" styleClass="bouton-secondaire" maxWidth="Infinity" onAction="#synchroniser"/>
                 <ProgressIndicator fx:id="indicateur" visible="false" managed="false" maxWidth="28" maxHeight="28"/>

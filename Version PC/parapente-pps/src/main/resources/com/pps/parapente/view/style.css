@@ -242,3 +242,86 @@
     -fx-text-fill: #566779;
     -fx-font-size: 12px;
 }
+
+/* Sponsors sur l'écran de connexion */
+.titre-sponsors {
+    -fx-font-size: 12px;
+    -fx-text-fill: #7f8c8d;
+}
+
+.nom-sponsor {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #34495e;
+}
+
+/* Écran de chargement et message de démarrage */
+.etape-chargement {
+    -fx-font-size: 13px;
+    -fx-text-fill: #34495e;
+}
+
+.info-demarrage {
+    -fx-background-color: #fff4e5;
+    -fx-border-color: #f0ad4e;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 8 12 8 12;
+    -fx-text-fill: #7a4a00;
+}
+
+/* Bandeau de synchronisation de la saisie des résultats */
+.bandeau-synchro {
+    -fx-padding: 8 20 8 20;
+    -fx-border-width: 0 0 2 0;
+}
+
+.bandeau-synchro .label {
+    -fx-font-weight: bold;
+}
+
+.synchro-a-jour {
+    -fx-background-color: rgba(39, 174, 96, 0.15);
+    -fx-border-color: rgba(39, 174, 96, 0.6);
+}
+
+.synchro-a-jour .label {
+    -fx-text-fill: #1e7d46;
+}
+
+.synchro-a-envoyer {
+    -fx-background-color: rgba(192, 57, 43, 0.15);
+    -fx-border-color: rgba(192, 57, 43, 0.6);
+}
+
+.synchro-a-envoyer .label {
+    -fx-text-fill: #922b21;
+}
+
+/* Indicateur d'état des données sous le bouton de déconnexion de l'accueil */
+.etat-donnees {
+    -fx-padding: 4 12 4 12;
+    -fx-background-radius: 6;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.bandeau .etat-donnees {
+    -fx-text-fill: white;
+}
+
+.etat-vert {
+    -fx-background-color: #27ae60;
+}
+
+.etat-orange {
+    -fx-background-color: #e67e22;
+}
+
+.etat-rouge {
+    -fx-background-color: #c0392b;
+}
+
+.etat-gris {
+    -fx-background-color: #7f8c8d;
+}

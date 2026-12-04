@@ -73,8 +73,8 @@ public class GestionPilotesController {
         });
         String numerosOpen = CategorieConfig.descriptionNumerosOpen();
         labelRegleCategorie.setText(numerosOpen.isEmpty()
-                ? "Aucun numéro « open » défini (data/categories.properties) : catégorie Pompier par défaut."
-                : "Numéros « open » : " + numerosOpen + " (data/categories.properties).");
+                ? "Aucun numéro « open » défini : catégorie Pompier par défaut."
+                : "Numéros « open » : " + numerosOpen + ".");
 
         tablePilotes.getSelectionModel().selectedItemProperty().addListener((obs, ancien, nouveau) -> {
             if (nouveau != null) remplirFormulaire(nouveau);
