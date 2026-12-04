@@ -3,17 +3,21 @@ package com.pps.parapente.controller;
 import com.pps.parapente.model.Role;
 import com.pps.parapente.model.Utilisateur;
 import com.pps.parapente.service.AuthService;
+import com.pps.parapente.service.EtatDonneesService;
 import com.pps.parapente.util.SceneManager;
 import com.pps.parapente.util.SessionManager;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 
 public class DashboardController {
 
     @FXML private Label labelUtilisateur;
+    @FXML private Label etatDonnees;
     @FXML private VBox sectionPreparation;
     @FXML private VBox sectionCompetition;
     @FXML private VBox sectionAdministration;
@@ -39,6 +43,31 @@ public class DashboardController {
         labelUtilisateur.setText(u.getIdentifiant() + " (" + u.getRole().getLibelle() + ")");
         appliquerDroitsAccesParRole(u.getRole());
         masquerSectionsVides(sectionPreparation, sectionCompetition, sectionAdministration);
+        verifierEtatDonnees();
+    }
+
+    /**
+     * Rectangle sous le bouton de déconnexion : affiche l'état des données.
+     */
+    private void verifierEtatDonnees() {
+        Thread tache = new Thread(() -> {
+            EtatDonneesService.Etat etat = new EtatDonneesService().evaluer();
+            Platform.runLater(() -> afficherEtatDonnees(etat));
+        }, "etat-donnees");
+        tache.setDaemon(true);
+        tache.start();
+    }
+
+    private void afficherEtatDonnees(EtatDonneesService.Etat etat) {
+        etatDonnees.setText(etat.getTexte());
+        etatDonnees.getStyleClass().removeAll("etat-vert", "etat-orange", "etat-rouge", "etat-gris");
+        etatDonnees.getStyleClass().add(switch (etat.getCouleur()) {
+            case VERT -> "etat-vert";
+            case ORANGE -> "etat-orange";
+            case ROUGE -> "etat-rouge";
+            case GRIS -> "etat-gris";
+        });
+        etatDonnees.setTooltip(new Tooltip(etat.getDetail()));
     }
 
     /**

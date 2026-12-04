@@ -15,8 +15,14 @@
             </ImageView>
             <Label text="Championnat de France de Parapente sapeur-pompiers" style="-fx-font-size:18px; -fx-font-weight:bold;"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="labelUtilisateur"/>
-            <Button text="Déconnexion" styleClass="bouton-secondaire" onAction="#seDeconnecter"/>
+            <VBox alignment="CENTER_RIGHT" spacing="8">
+                <HBox alignment="CENTER_RIGHT" spacing="12">
+                    <Label fx:id="labelUtilisateur"/>
+                    <Button text="Déconnexion" styleClass="bouton-secondaire" onAction="#seDeconnecter"/>
+                </HBox>
+                <!-- État des données, vérifié à chaque arrivée sur l'accueil : vert, orange (en attente d'envoi), rouge (en retard sur la base en ligne), gris (non vérifiable) -->
+                <Label fx:id="etatDonnees" text="Vérification des données…" styleClass="etat-donnees, etat-gris"/>
+            </VBox>
         </HBox>
     </top>
     <center>

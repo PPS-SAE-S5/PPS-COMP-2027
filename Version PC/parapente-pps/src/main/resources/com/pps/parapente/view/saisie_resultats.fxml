@@ -2,6 +2,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import com.pps.parapente.vue.BandeauSynchro?>
 
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.pps.parapente.controller.SaisieResultatsController" prefWidth="1050" prefHeight="680">
@@ -20,12 +21,8 @@
                 </HBox>
             </VBox>
 
-            <!-- Bandeau de synchronisation -->
-            <HBox fx:id="bandeauSynchro" alignment="CENTER_LEFT" spacing="12" styleClass="bandeau-synchro">
-                <Label fx:id="labelSynchro" wrapText="true" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                <ProgressIndicator fx:id="indicateurSynchro" prefWidth="20" prefHeight="20" managed="false" visible="false"/>
-                <Button fx:id="boutonSynchro" text="Synchroniser les scores" styleClass="bouton-secondaire" onAction="#synchroniserScores"/>
-            </HBox>
+            <!-- Bandeau de synchronisation des scores -->
+            <BandeauSynchro fx:id="bandeauSynchro"/>
         </VBox>
     </top>
     <center>

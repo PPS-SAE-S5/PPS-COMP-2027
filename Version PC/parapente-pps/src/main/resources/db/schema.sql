@@ -115,6 +115,9 @@ ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP;
 UPDATE utilisateurs SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL;
 ALTER TABLE utilisateurs ALTER COLUMN updated_at SET DEFAULT CURRENT_TIMESTAMP;
 
+-- compte créé ou modifié sur cet ordinateur et pas encore envoyé en ligne.
+ALTER TABLE utilisateurs ADD COLUMN IF NOT EXISTS a_envoyer BOOLEAN DEFAULT FALSE;
+
 ALTER TABLE pilotes ALTER COLUMN IF EXISTS caserne RENAME TO departement;
 ALTER TABLE pilotes ADD COLUMN IF NOT EXISTS uuid VARCHAR(36);
 ALTER TABLE pilotes ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP;

@@ -64,6 +64,26 @@ public class SyncService {
         return rapport;
     }
 
+    /**
+     * Envoi rapide depuis la gestion des comptes
+     */
+    public RapportSync envoyerComptesAEnvoyer() throws Exception {
+        RapportSync rapport = new RapportSync();
+        Connection conn = DatabaseManager.getConnection();
+        boolean autoCommitInitial = conn.getAutoCommit();
+        conn.setAutoCommit(false);
+        try {
+            pousserUtilisateurs(conn, rapport, true);
+            conn.commit();
+        } catch (Exception e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(autoCommitInitial);
+        }
+        return rapport;
+    }
+
     /** Vérifie que l'URL et la clé permettent bien d'accéder à la base distante. */
     public void testerConnexion() throws Exception {
         client.recuperer("pilotes", "id");
@@ -82,7 +102,7 @@ public class SyncService {
             tirerInscriptions(conn, rapport);
             tirerResultats(conn, rapport);
 
-            pousserUtilisateurs(conn, rapport);
+            pousserUtilisateurs(conn, rapport, false);
             pousserPilotes(conn, rapport);
             pousserEpreuves(conn, rapport);
             pousserPlanningSecurise(conn, rapport);
@@ -191,7 +211,7 @@ public class SyncService {
                         "La base locale est vide : envoi annulé pour ne pas effacer la base en ligne.");
             }
 
-            pousserUtilisateurs(conn, rapport);
+            pousserUtilisateurs(conn, rapport, false);
             pousserPilotes(conn, rapport);
             pousserEpreuves(conn, rapport);
             boolean planningEnvoye = pousserPlanningSecurise(conn, rapport);
@@ -362,10 +382,13 @@ public class SyncService {
 
     //  COMPTES UTILISATEURS : envoi seulement
 
-    private void pousserUtilisateurs(Connection conn, RapportSync rapport) throws Exception {
+    /** seulementAEnvoyer : vrai pour n'envoyer que les comptes créés ou modifiés */
+    private void pousserUtilisateurs(Connection conn, RapportSync rapport, boolean seulementAEnvoyer) throws Exception {
+        List<Integer> envoyes = new ArrayList<>();
         try (Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery(
-                     "SELECT identifiant, mot_de_passe, role, actif, updated_at FROM utilisateurs")) {
+                     "SELECT id, identifiant, mot_de_passe, role, actif, updated_at FROM utilisateurs"
+                             + (seulementAEnvoyer ? " WHERE a_envoyer = TRUE" : ""))) {
             while (rs.next()) {
                 JSONObject payload = new JSONObject();
                 payload.put("identifiant", rs.getString("identifiant"));
@@ -378,6 +401,14 @@ public class SyncService {
                 // (ex: "admin") existe déjà côté serveur ou sur un autre appareil.
                 client.envoyer("utilisateurs", payload, "identifiant");
                 rapport.utilisateursEnvoyes++;
+                envoyes.add(rs.getInt("id"));
+            }
+        }
+        // Comptes maintenant en ligne (validé avec le reste de la transaction)
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE utilisateurs SET a_envoyer = FALSE WHERE id = ?")) {
+            for (int id : envoyes) {
+                ps.setInt(1, id);
+                ps.executeUpdate();
             }
         }
     }

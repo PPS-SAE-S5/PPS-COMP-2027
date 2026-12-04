@@ -33,7 +33,7 @@ public class UtilisateurDAO {
     }
 
     public void creer(Utilisateur u) throws SQLException {
-        String sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe, role, pilote_id, actif) VALUES (?,?,?,?,?)";
+        String sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe, role, pilote_id, actif, a_envoyer) VALUES (?,?,?,?,?,TRUE)";
         try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, u.getIdentifiant());
             ps.setString(2, u.getMotDePasseHache());
@@ -48,7 +48,7 @@ public class UtilisateurDAO {
     }
 
     public void definirActif(int id, boolean actif) throws SQLException {
-        String sql = "UPDATE utilisateurs SET actif = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?";
+        String sql = "UPDATE utilisateurs SET actif = ?, updated_at = CURRENT_TIMESTAMP, a_envoyer = TRUE WHERE id = ?";
         try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
             ps.setBoolean(1, actif);
             ps.setInt(2, id);
@@ -57,11 +57,19 @@ public class UtilisateurDAO {
     }
 
     public void mettreAJourMotDePasse(int id, String nouveauHache) throws SQLException {
-        String sql = "UPDATE utilisateurs SET mot_de_passe = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?";
+        String sql = "UPDATE utilisateurs SET mot_de_passe = ?, updated_at = CURRENT_TIMESTAMP, a_envoyer = TRUE WHERE id = ?";
         try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
             ps.setString(1, nouveauHache);
             ps.setInt(2, id);
             ps.executeUpdate();
+        }
+    }
+
+    /** Nombre de comptes créés ou modifiés ici et pas encore envoyés en ligne */
+    public int compterAEnvoyer() throws SQLException {
+        try (Statement st = DatabaseManager.getConnection().createStatement();
+             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM utilisateurs WHERE a_envoyer = TRUE")) {
+            return rs.next() ? rs.getInt(1) : 0;
         }
     }
 
@@ -100,7 +108,7 @@ public class UtilisateurDAO {
     /** Ajoute en local un compte lu en ligne, avec sa date de modification en ligne */
     public void creerDepuisEnLigne(String identifiant, String motDePasseHache, Role role, boolean actif, Instant majLe)
             throws SQLException {
-        String sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe, role, actif, updated_at) VALUES (?,?,?,?,?)";
+        String sql = "INSERT INTO utilisateurs (identifiant, mot_de_passe, role, actif, updated_at, a_envoyer) VALUES (?,?,?,?,?,FALSE)";
         try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
             ps.setString(1, identifiant);
             ps.setString(2, motDePasseHache);
@@ -114,7 +122,7 @@ public class UtilisateurDAO {
     /** Remplace mot de passe, rôle et statut d'un compte local par ceux lus en ligne */
     public void mettreAJourDepuisEnLigne(int id, String motDePasseHache, Role role, boolean actif, Instant majLe)
             throws SQLException {
-        String sql = "UPDATE utilisateurs SET mot_de_passe = ?, role = ?, actif = ?, updated_at = ? WHERE id = ?";
+        String sql = "UPDATE utilisateurs SET mot_de_passe = ?, role = ?, actif = ?, updated_at = ?, a_envoyer = FALSE WHERE id = ?";
         try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
             ps.setString(1, motDePasseHache);
             ps.setString(2, role.name());

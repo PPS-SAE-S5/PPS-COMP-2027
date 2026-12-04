@@ -297,3 +297,31 @@
 .synchro-a-envoyer .label {
     -fx-text-fill: #922b21;
 }
+
+/* Indicateur d'état des données sous le bouton de déconnexion de l'accueil */
+.etat-donnees {
+    -fx-padding: 4 12 4 12;
+    -fx-background-radius: 6;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.bandeau .etat-donnees {
+    -fx-text-fill: white;
+}
+
+.etat-vert {
+    -fx-background-color: #27ae60;
+}
+
+.etat-orange {
+    -fx-background-color: #e67e22;
+}
+
+.etat-rouge {
+    -fx-background-color: #c0392b;
+}
+
+.etat-gris {
+    -fx-background-color: #7f8c8d;
+}

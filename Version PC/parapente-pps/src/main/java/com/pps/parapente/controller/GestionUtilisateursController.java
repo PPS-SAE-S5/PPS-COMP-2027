@@ -3,11 +3,13 @@ package com.pps.parapente.controller;
 import com.pps.parapente.dao.UtilisateurDAO;
 import com.pps.parapente.model.Role;
 import com.pps.parapente.model.Utilisateur;
+import com.pps.parapente.service.RappelSynchroService;
 import com.pps.parapente.service.SuppressionCompteService;
 import com.pps.parapente.util.MessageErreurUtil;
 import com.pps.parapente.util.SceneManager;
 import com.pps.parapente.util.SecuriteUtil;
 import com.pps.parapente.util.SessionManager;
+import com.pps.parapente.vue.BandeauSynchro;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -20,6 +22,8 @@ import java.sql.SQLException;
 public class GestionUtilisateursController {
 
     @FXML private TableView<Utilisateur> tableUtilisateurs;
+    // Bandeau de synchronisation des comptes
+    @FXML private BandeauSynchro bandeauSynchro;
     @FXML private TableColumn<Utilisateur, String> colIdentifiant;
     @FXML private TableColumn<Utilisateur, String> colRole;
     @FXML private TableColumn<Utilisateur, String> colActif;
@@ -49,12 +53,23 @@ public class GestionUtilisateursController {
         tableUtilisateurs.getSelectionModel().selectedItemProperty().addListener((obs, ancien, nouveau) -> afficherSelection(nouveau));
         afficherSelection(null);
 
+        // Les comptes ne changent pas pendant l'envoi donc tableau et formulaires bloqués
+        bandeauSynchro.brancher(RappelSynchroService.pourComptes(), enCours -> {
+            tableUtilisateurs.setDisable(enCours);
+            champIdentifiant.setDisable(enCours);
+            champMotDePasse.setDisable(enCours);
+            champRole.setDisable(enCours);
+            champNouveauMotDePasse.setDisable(enCours);
+            boutonActiver.setDisable(enCours);
+        }, () -> afficherSelection(tableUtilisateurs.getSelectionModel().getSelectedItem()));
+
         chargerDonnees();
     }
 
     private void chargerDonnees() {
         try {
             donnees.setAll(utilisateurDAO.listerTous());
+            bandeauSynchro.actualiser();
             /* Recharge aussi la sélection affichée (son statut actif a pu changer) */
             Utilisateur selection = tableUtilisateurs.getSelectionModel().getSelectedItem();
             afficherSelection(selection);
@@ -153,6 +168,7 @@ public class GestionUtilisateursController {
             champNouveauMotDePasse.clear();
             masquerMessages();
             afficherInfo("Mot de passe mis à jour pour " + selection.getIdentifiant() + ".");
+            bandeauSynchro.actualiser();
         } catch (SQLException e) {
             afficherErreur("Erreur : " + MessageErreurUtil.traduire(e));
         }

@@ -9,11 +9,10 @@ import com.pps.parapente.service.PiloteService;
 import com.pps.parapente.service.RappelSynchroService;
 import com.pps.parapente.util.SceneManager;
 import com.pps.parapente.util.SessionManager;
-import javafx.application.Platform;
+import com.pps.parapente.vue.BandeauSynchro;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 import java.sql.SQLException;
@@ -35,11 +34,8 @@ public class SaisieResultatsController {
     @FXML private Label labelInfo;
     @FXML private Button boutonEnregistrer;
 
-    // Bandeau de synchronisation
-    @FXML private HBox bandeauSynchro;
-    @FXML private Label labelSynchro;
-    @FXML private ProgressIndicator indicateurSynchro;
-    @FXML private Button boutonSynchro;
+    // Bandeau de synchronisation des scores
+    @FXML private BandeauSynchro bandeauSynchro;
 
     @FXML private TableView<Resultat> tableResultats;
     @FXML private TableColumn<Resultat, String> colPiloteNom;
@@ -51,7 +47,6 @@ public class SaisieResultatsController {
     private final PiloteService piloteService = new PiloteService();
     private final CalculService calculService = new CalculService();
     private final InscriptionDAO inscriptionDAO = new InscriptionDAO();
-    private final RappelSynchroService rappelSynchro = new RappelSynchroService();
 
     private final Map<String, TextField> champsDynamiques = new LinkedHashMap<>();
     private List<Pilote> tousLesPilotes = new ArrayList<>();
@@ -60,7 +55,15 @@ public class SaisieResultatsController {
     public void initialize() {
         configurerColonnesResultats();
         chargerEpreuves();
-        actualiserBandeauSynchro();
+        // La saisie est bloquée pendant la synchronisation pour que la base locale ne change pas
+        bandeauSynchro.brancher(RappelSynchroService.pourScores(), enCours -> {
+            boutonEnregistrer.setDisable(enCours);
+            comboEpreuve.setDisable(enCours);
+            comboPilote.setDisable(enCours);
+        }, () -> {
+            // Les scores reçus changent la liste des résultats affichés
+            if (comboEpreuve.getValue() != null) chargerTableResultats(comboEpreuve.getValue());
+        });
 
         comboEpreuve.valueProperty().addListener((obs, ancien, nouveau) -> {
             if (nouveau != null) {
@@ -214,81 +217,12 @@ public class SaisieResultatsController {
             champMotif.clear();
             afficherInfo("Résultat enregistré pour " + pilote.getNomComplet() + ".");
             chargerTableResultats(epreuve);
-            actualiserBandeauSynchro();
+            bandeauSynchro.actualiser();
         } catch (IllegalStateException | IllegalArgumentException e) {
             afficherErreur("Erreur de calcul : " + MessageErreurUtil.traduire(e));
         } catch (SQLException e) {
             afficherErreur("Erreur d'enregistrement : " + MessageErreurUtil.traduire(e));
         }
-    }
-
-    // Bandeau de synchronisation
-
-    /** Couleur et texte du bandeau selon les scores pas encore envoyés */
-    private void actualiserBandeauSynchro() {
-        try {
-            afficherBandeau(rappelSynchro.etat(), null);
-        } catch (SQLException e) {
-            colorerBandeau(RappelSynchroService.Etat.A_ENVOYER);
-            labelSynchro.setText("État de la synchronisation inconnu : " + MessageErreurUtil.traduire(e));
-        }
-    }
-
-    /** complement : texte ajouté après l'état ou null */
-    private void afficherBandeau(RappelSynchroService.Bandeau bandeau, String complement) {
-        colorerBandeau(bandeau.getEtat());
-        labelSynchro.setText(complement == null ? bandeau.getMessage() : complement + " " + bandeau.getMessage());
-        boutonSynchro.setDisable(!bandeau.isConfigure());
-    }
-
-    private void colorerBandeau(RappelSynchroService.Etat etat) {
-        bandeauSynchro.getStyleClass().removeAll("synchro-a-jour", "synchro-a-envoyer");
-        bandeauSynchro.getStyleClass().add(etat == RappelSynchroService.Etat.A_JOUR ? "synchro-a-jour" : "synchro-a-envoyer");
-    }
-
-    /**
-     * Synchronisation des scores sans quitter la page
-     */
-    @FXML
-    private void synchroniserScores() {
-        boutonSynchro.setDisable(true);
-        boutonSynchro.setText("Synchronisation…");
-        boutonEnregistrer.setDisable(true);
-        comboEpreuve.setDisable(true);
-        comboPilote.setDisable(true);
-        indicateurSynchro.setVisible(true);
-        indicateurSynchro.setManaged(true);
-        labelSynchro.setText("Synchronisation des scores avec la base en ligne…");
-
-        Thread tache = new Thread(() -> {
-            RappelSynchroService.Resultat resultat = rappelSynchro.synchroniserScores();
-            Platform.runLater(() -> terminerSynchro(resultat));
-        }, "synchro-rapide-resultats");
-        tache.setDaemon(true);
-        tache.start();
-    }
-
-    private void terminerSynchro(RappelSynchroService.Resultat resultat) {
-        indicateurSynchro.setVisible(false);
-        indicateurSynchro.setManaged(false);
-        boutonSynchro.setText("Synchroniser les scores");
-        boutonEnregistrer.setDisable(false);
-        comboEpreuve.setDisable(false);
-        comboPilote.setDisable(false);
-        try {
-            RappelSynchroService.Bandeau bandeau = rappelSynchro.etat();
-            if (resultat.isReussi()) {
-                afficherBandeau(bandeau, resultat.getMessage());
-            } else {
-                // Échec : le bandeau reste rouge tant que des scores attendent
-                afficherBandeau(bandeau, null);
-                labelSynchro.setText(resultat.getMessage());
-            }
-        } catch (SQLException e) {
-            actualiserBandeauSynchro();
-        }
-        // Les scores reçus changent la liste des résultats affichés
-        if (comboEpreuve.getValue() != null) chargerTableResultats(comboEpreuve.getValue());
     }
 
     @FXML
