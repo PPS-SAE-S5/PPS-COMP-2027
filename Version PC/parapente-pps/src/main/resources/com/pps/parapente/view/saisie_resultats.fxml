@@ -6,16 +6,25 @@
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.pps.parapente.controller.SaisieResultatsController" prefWidth="1050" prefHeight="680">
     <top>
-        <VBox styleClass="bandeau" spacing="10">
-            <HBox alignment="CENTER_LEFT" spacing="12">
-                <Button text="&#8592; Retour" styleClass="bouton-secondaire" onAction="#retour"/>
-                <Label text="Saisie des résultats" style="-fx-font-size:18px; -fx-font-weight:bold;"/>
-            </HBox>
-            <HBox alignment="CENTER_LEFT" spacing="10">
-                <Label text="Épreuve :" style="-fx-text-fill:white;"/>
-                <ComboBox fx:id="comboEpreuve" prefWidth="280"/>
-                <Label text="Pilote :" style="-fx-text-fill:white;"/>
-                <ComboBox fx:id="comboPilote" prefWidth="220"/>
+        <VBox>
+            <VBox styleClass="bandeau" spacing="10">
+                <HBox alignment="CENTER_LEFT" spacing="12">
+                    <Button text="&#8592; Retour" styleClass="bouton-secondaire" onAction="#retour"/>
+                    <Label text="Saisie des résultats" style="-fx-font-size:18px; -fx-font-weight:bold;"/>
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label text="Épreuve :" style="-fx-text-fill:white;"/>
+                    <ComboBox fx:id="comboEpreuve" prefWidth="280"/>
+                    <Label text="Pilote :" style="-fx-text-fill:white;"/>
+                    <ComboBox fx:id="comboPilote" prefWidth="220"/>
+                </HBox>
+            </VBox>
+
+            <!-- Bandeau de synchronisation -->
+            <HBox fx:id="bandeauSynchro" alignment="CENTER_LEFT" spacing="12" styleClass="bandeau-synchro">
+                <Label fx:id="labelSynchro" wrapText="true" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <ProgressIndicator fx:id="indicateurSynchro" prefWidth="20" prefHeight="20" managed="false" visible="false"/>
+                <Button fx:id="boutonSynchro" text="Synchroniser les scores" styleClass="bouton-secondaire" onAction="#synchroniserScores"/>
             </HBox>
         </VBox>
     </top>
@@ -29,7 +38,7 @@
                 <Label text="Motif (facultatif, conservé dans l'historique des points)"/>
                 <TextField fx:id="champMotif" promptText="ex : Descente dangereuse"/>
                 <Label fx:id="labelErreur" styleClass="erreur" wrapText="true" managed="false" visible="false"/>
-                <Button text="Enregistrer le résultat" styleClass="bouton-principal" onAction="#enregistrerResultat"/>
+                <Button fx:id="boutonEnregistrer" text="Enregistrer le résultat" styleClass="bouton-principal" onAction="#enregistrerResultat"/>
                 <Label fx:id="labelInfo" wrapText="true" style="-fx-text-fill:#27ae60; -fx-font-weight:bold;" managed="false" visible="false"/>
             </VBox>
             <VBox spacing="8">

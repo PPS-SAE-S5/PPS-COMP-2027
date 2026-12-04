@@ -269,3 +269,31 @@
     -fx-padding: 8 12 8 12;
     -fx-text-fill: #7a4a00;
 }
+
+/* Bandeau de synchronisation de la saisie des résultats */
+.bandeau-synchro {
+    -fx-padding: 8 20 8 20;
+    -fx-border-width: 0 0 2 0;
+}
+
+.bandeau-synchro .label {
+    -fx-font-weight: bold;
+}
+
+.synchro-a-jour {
+    -fx-background-color: rgba(39, 174, 96, 0.15);
+    -fx-border-color: rgba(39, 174, 96, 0.6);
+}
+
+.synchro-a-jour .label {
+    -fx-text-fill: #1e7d46;
+}
+
+.synchro-a-envoyer {
+    -fx-background-color: rgba(192, 57, 43, 0.15);
+    -fx-border-color: rgba(192, 57, 43, 0.6);
+}
+
+.synchro-a-envoyer .label {
+    -fx-text-fill: #922b21;
+}

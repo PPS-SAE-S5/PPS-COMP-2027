@@ -40,6 +40,30 @@ public class SyncService {
         this.client = new SupabaseClient(config.getUrl(), config.getCleAnon());
     }
 
+    /**
+     * Synchronisation rapide des scores depuis l'écran de saisie :
+     * 1. reçoit les scores envoyés par les autres ordinateurs,
+     * 2. envoie les scores saisis ou modifiés ici et pas encore envoyés.
+     */
+    public RapportSync synchroniserScores() throws Exception {
+        RapportSync rapport = new RapportSync();
+        Connection conn = DatabaseManager.getConnection();
+        boolean autoCommitInitial = conn.getAutoCommit();
+        conn.setAutoCommit(false);
+        try {
+            ecraser = false;
+            tirerResultats(conn, rapport);
+            pousserResultats(conn, rapport, true);
+            conn.commit();
+        } catch (Exception e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(autoCommitInitial);
+        }
+        return rapport;
+    }
+
     /** Vérifie que l'URL et la clé permettent bien d'accéder à la base distante. */
     public void testerConnexion() throws Exception {
         client.recuperer("pilotes", "id");
@@ -63,7 +87,7 @@ public class SyncService {
             pousserEpreuves(conn, rapport);
             pousserPlanningSecurise(conn, rapport);
             pousserInscriptions(conn, rapport);
-            pousserResultats(conn, rapport);
+            pousserResultats(conn, rapport, false);
 
             conn.commit();
         } catch (Exception e) {
@@ -172,7 +196,7 @@ public class SyncService {
             pousserEpreuves(conn, rapport);
             boolean planningEnvoye = pousserPlanningSecurise(conn, rapport);
             pousserInscriptions(conn, rapport);
-            pousserResultats(conn, rapport);
+            pousserResultats(conn, rapport, false);
 
             supprimerDistantAbsentsDuLocal(conn, rapport);
             if (planningEnvoye) supprimerPlanningDistantAbsentDuLocal(conn, rapport);
@@ -1008,7 +1032,7 @@ public class SyncService {
                 Instant majLocale = lireInstantLocal(conn, "resultats", existant);
                 if (estPlusRecent(majDistante, majLocale)) {
                     try (PreparedStatement maj = conn.prepareStatement(
-                            "UPDATE resultats SET valeurs_json=?, points=?, disqualifie=?, saisi_par=?, updated_at=? WHERE id=?")) {
+                            "UPDATE resultats SET valeurs_json=?, points=?, disqualifie=?, saisi_par=?, updated_at=?, a_envoyer=FALSE WHERE id=?")) {
                         maj.setString(1, valeursJson);
                         maj.setDouble(2, points);
                         maj.setBoolean(3, disqualifie);
@@ -1021,7 +1045,7 @@ public class SyncService {
                 }
             } else {
                 try (PreparedStatement ins = conn.prepareStatement(
-                        "INSERT INTO resultats (epreuve_id, pilote_id, valeurs_json, points, disqualifie, saisi_par, updated_at) VALUES (?,?,?,?,?,?,?)")) {
+                        "INSERT INTO resultats (epreuve_id, pilote_id, valeurs_json, points, disqualifie, saisi_par, updated_at, a_envoyer) VALUES (?,?,?,?,?,?,?,FALSE)")) {
                     ins.setInt(1, epreuveId);
                     ins.setInt(2, piloteId);
                     ins.setString(3, valeursJson);
@@ -1036,14 +1060,17 @@ public class SyncService {
         }
     }
 
-    private void pousserResultats(Connection conn, RapportSync rapport) throws Exception {
+    /** seulementAEnvoyer : vrai pour n'envoyer que les scores pas encore envoyés */
+    private void pousserResultats(Connection conn, RapportSync rapport, boolean seulementAEnvoyer) throws Exception {
+        List<Integer> envoyes = new ArrayList<>();
         try (Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery(
-                     "SELECT r.valeurs_json, r.points, r.disqualifie, r.saisi_par, r.updated_at, " +
+                     "SELECT r.id, r.valeurs_json, r.points, r.disqualifie, r.saisi_par, r.updated_at, " +
                              "p.supabase_id AS pilote_sid, e.supabase_id AS epreuve_sid " +
                              "FROM resultats r " +
                              "JOIN pilotes p ON p.id = r.pilote_id " +
-                             "JOIN epreuves e ON e.id = r.epreuve_id")) {
+                             "JOIN epreuves e ON e.id = r.epreuve_id" +
+                             (seulementAEnvoyer ? " WHERE r.a_envoyer = TRUE" : ""))) {
             while (rs.next()) {
                 int piloteSid = rs.getInt("pilote_sid");
                 boolean piloteSidNull = rs.wasNull();
@@ -1062,6 +1089,14 @@ public class SyncService {
 
                 client.envoyer("resultats", payload, "epreuve_id,pilote_id");
                 rapport.resultatsEnvoyes++;
+                envoyes.add(rs.getInt("id"));
+            }
+        }
+        // Ces résultats sont maintenant en ligne (validé avec le reste de la transaction)
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE resultats SET a_envoyer = FALSE WHERE id = ?")) {
+            for (int id : envoyes) {
+                ps.setInt(1, id);
+                ps.executeUpdate();
             }
         }
     }

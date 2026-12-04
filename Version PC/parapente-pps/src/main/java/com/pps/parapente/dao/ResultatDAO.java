@@ -49,7 +49,7 @@ public class ResultatDAO {
         JSONObject json = new JSONObject(r.getValeurs());
         if (existant.isPresent()) {
             String sql = "UPDATE resultats SET valeurs_json=?, points=?, disqualifie=?, saisi_par=?, " +
-                    "date_saisie=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE epreuve_id=? AND pilote_id=?";
+                    "date_saisie=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP, a_envoyer=TRUE WHERE epreuve_id=? AND pilote_id=?";
             try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
                 ps.setString(1, json.toString());
                 ps.setDouble(2, r.getPoints());
@@ -60,7 +60,7 @@ public class ResultatDAO {
                 ps.executeUpdate();
             }
         } else {
-            String sql = "INSERT INTO resultats (epreuve_id, pilote_id, valeurs_json, points, disqualifie, saisi_par) VALUES (?,?,?,?,?,?)";
+            String sql = "INSERT INTO resultats (epreuve_id, pilote_id, valeurs_json, points, disqualifie, saisi_par, a_envoyer) VALUES (?,?,?,?,?,?,TRUE)";
             try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
                 ps.setInt(1, r.getEpreuveId());
                 ps.setInt(2, r.getPiloteId());
@@ -87,6 +87,14 @@ public class ResultatDAO {
             ps.executeUpdate();
         }
         if (existant.isPresent()) historiqueDAO.journaliserSuppression(existant.get());
+    }
+
+    /** Nombre de résultats saisis ou modifiés et pas encore envoyés en ligne */
+    public int compterAEnvoyer() throws SQLException {
+        try (Statement st = DatabaseManager.getConnection().createStatement();
+             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM resultats WHERE a_envoyer = TRUE")) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
     }
 
     /** Tous les résultats du championnat (utilisé pour le classement général). */

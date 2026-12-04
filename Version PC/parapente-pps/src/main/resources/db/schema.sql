@@ -160,6 +160,10 @@ UPDATE resultats SET updated_at = CURRENT_TIMESTAMP WHERE updated_at IS NULL;
 ALTER TABLE resultats ALTER COLUMN uuid SET DEFAULT RANDOM_UUID();
 ALTER TABLE resultats ALTER COLUMN updated_at SET DEFAULT CURRENT_TIMESTAMP;
 
+-- Résultat saisi ou modifié sur cet ordinateur et pas encore envoyé en ligne
+-- Vrai pour les résultats déjà présents : on ne sait pas s'ils ont été envoyés (une synchronisation suffit)
+ALTER TABLE resultats ADD COLUMN IF NOT EXISTS a_envoyer BOOLEAN DEFAULT TRUE;
+
 -- ============================================================
 -- "catégorie" (texte libre) remplacé par "genre" (Homme / Femme) - version 0.4
 -- ============================================================
