@@ -22,7 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pps.parapente.data.AppDatabase
 import com.pps.parapente.data.EpreuveComplete
+import com.pps.parapente.service.RappelSynchro
+import com.pps.parapente.sync.SyncConfig
+import com.pps.parapente.ui.BandeauSynchro
 import com.pps.parapente.data.MessageErreur
 import com.pps.parapente.data.Mode
 import com.pps.parapente.data.PiloteEntity
@@ -52,13 +56,17 @@ import kotlinx.coroutines.launch
  * définies pour l'épreuve choisie (aucun champ n'est codé en dur).
  */
 @Composable
-fun SaisieScreen(repo: Repository, utilisateur: UtilisateurEntity, onBack: () -> Unit) {
+fun SaisieScreen(repo: Repository, db: AppDatabase, config: SyncConfig, utilisateur: UtilisateurEntity, onBack: () -> Unit) {
     var epreuves by remember { mutableStateOf<List<EpreuveComplete>>(emptyList()) }
     var epreuve by remember { mutableStateOf<EpreuveComplete?>(null) }
     var pilotes by remember { mutableStateOf<List<PiloteEntity>>(emptyList()) }
     var pilote by remember { mutableStateOf<PiloteEntity?>(null) }
     val champs = remember { mutableStateMapOf<String, String>() }
     var disqualifie by remember { mutableStateOf(false) }
+    var motif by remember { mutableStateOf("") }
+    var synchroEnCours by remember { mutableStateOf(false) }
+    var actualisation by remember { mutableStateOf(0) }
+    val rappel = remember { RappelSynchro.pourScores(repo, db, config) }
     var resultats by remember { mutableStateOf<List<ResultatAffiche>>(emptyList()) }
     var erreur by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
@@ -70,7 +78,7 @@ fun SaisieScreen(repo: Repository, utilisateur: UtilisateurEntity, onBack: () ->
     }
 
     fun choisirEpreuve(ep: EpreuveComplete) {
-        epreuve = ep; pilote = null; champs.clear(); disqualifie = false; erreur = null; info = null
+        epreuve = ep; pilote = null; champs.clear(); disqualifie = false; motif = ""; erreur = null; info = null
         scope.launch {
             try {
                 pilotes = repo.pilotesInscrits(ep.epreuve.id)
@@ -86,6 +94,7 @@ fun SaisieScreen(repo: Repository, utilisateur: UtilisateurEntity, onBack: () ->
             try {
                 val existant = repo.resultat(ep.epreuve.id, p.id)
                 champs.clear()
+                motif = ""
                 disqualifie = existant?.disqualifie ?: false
                 existant?.valeurs()?.forEach { (nom, valeur) -> champs[nom] = fmtSaisie(valeur) }
             } catch (e: Exception) { erreur = MessageErreur.traduire(e) }
@@ -110,11 +119,13 @@ fun SaisieScreen(repo: Repository, utilisateur: UtilisateurEntity, onBack: () ->
         scope.launch {
             try {
                 if (ep.epreuve.modeCalcul == Mode.FORMULE)
-                    repo.calculerFormule(ep, p, valeurs, disqualifie, utilisateur.identifiant)
+                    repo.calculerFormule(ep, p, valeurs, disqualifie, utilisateur.identifiant, motif)
                 else
-                    repo.enregistrerBareme(ep, p, valeurs, disqualifie, utilisateur.identifiant)
+                    repo.enregistrerBareme(ep, p, valeurs, disqualifie, utilisateur.identifiant, motif)
                 info = "Résultat enregistré pour ${p.nomComplet}."
+                motif = ""
                 resultats = repo.classementEpreuve(ep.epreuve.id)
+                actualisation++
             } catch (e: Exception) {
                 erreur = MessageErreur.traduire(e)
             }
@@ -123,9 +134,20 @@ fun SaisieScreen(repo: Repository, utilisateur: UtilisateurEntity, onBack: () ->
 
     Page("Saisie des résultats", onBack) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            BandeauSynchro(
+                rappel, actualisation,
+                onVerrouillage = { synchroEnCours = it },
+                apresSynchro = {
+                    // Les scores reçus des autres appareils apparaissent dans la liste de l'épreuve choisie
+                    val ep = epreuve
+                    if (ep != null) scope.launch {
+                        try { resultats = repo.classementEpreuve(ep.epreuve.id) } catch (e: Exception) { erreur = MessageErreur.traduire(e) }
+                    }
+                }
+            )
             Deroulant("Épreuve", epreuves, epreuve, { it.epreuve.nom }, { choisirEpreuve(it) })
             Deroulant("Pilote", pilotes, pilote, { it.libelle() }, { choisirPilote(it) })
 
@@ -146,9 +168,11 @@ fun SaisieScreen(repo: Repository, utilisateur: UtilisateurEntity, onBack: () ->
                             Checkbox(checked = disqualifie, onCheckedChange = { disqualifie = it })
                             Text("Disqualifié / problème de sécurité (0 point automatique)", fontSize = 13.sp)
                         }
+                        Champ("Motif (facultatif, gardé dans l'historique)", motif, { motif = it })
                         Erreur(erreur)
                         Info(info)
-                        BoutonPrincipal("Enregistrer le résultat") { enregistrer() }
+                        if (synchroEnCours) Text("Enregistrement possible à la fin de la synchronisation.", color = Gris, fontSize = 12.sp)
+                        else BoutonPrincipal("Enregistrer le résultat") { enregistrer() }
                     }
                 }
 

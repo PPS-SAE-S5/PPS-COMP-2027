@@ -20,7 +20,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.unit.sp
+import com.pps.parapente.data.AppDatabase
 import com.pps.parapente.data.MessageErreur
+import com.pps.parapente.service.CreationCompte
+import com.pps.parapente.service.RappelSynchro
+import com.pps.parapente.service.SuppressionCompte
+import com.pps.parapente.sync.SyncConfig
+import com.pps.parapente.ui.BandeauSynchro
+import com.pps.parapente.ui.DialogueConfirmation
 import com.pps.parapente.data.Repository
 import com.pps.parapente.data.Role
 import com.pps.parapente.data.UtilisateurEntity
@@ -39,7 +49,7 @@ import com.pps.parapente.ui.SousTitre
 import kotlinx.coroutines.launch
 
 @Composable
-fun UtilisateursScreen(repo: Repository, onBack: () -> Unit) {
+fun UtilisateursScreen(repo: Repository, db: AppDatabase, config: SyncConfig, onBack: () -> Unit) {
     var utilisateurs by remember { mutableStateOf<List<UtilisateurEntity>>(emptyList()) }
     var identifiant by remember { mutableStateOf("") }
     var motDePasse by remember { mutableStateOf("") }
@@ -47,9 +57,17 @@ fun UtilisateursScreen(repo: Repository, onBack: () -> Unit) {
     var erreur by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
     var compteOuvertId by remember { mutableStateOf<Int?>(null) }
+    var aSupprimer by remember { mutableStateOf<UtilisateurEntity?>(null) }
+    var occupe by remember { mutableStateOf(false) }
+    var actualisation by remember { mutableStateOf(0) }
+    val rappel = remember { RappelSynchro.pourComptes(repo, db, config) }
     val scope = rememberCoroutineScope()
 
-    suspend fun recharger() { utilisateurs = repo.utilisateurs() }
+    // Le compte invité n'est pas géré ici : il est recréé automatiquement et ne doit être ni modifié ni supprimé
+    suspend fun recharger() {
+        utilisateurs = repo.utilisateursGerables()
+        actualisation++
+    }
 
     LaunchedEffect(Unit) {
         try { recharger() } catch (e: Exception) { erreur = MessageErreur.traduire(e) }
@@ -57,24 +75,43 @@ fun UtilisateursScreen(repo: Repository, onBack: () -> Unit) {
 
     Page("Gestion des comptes", onBack) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            BandeauSynchro(rappel, actualisation, onVerrouillage = { occupe = it }, apresSynchro = {
+                scope.launch { try { utilisateurs = repo.utilisateursGerables() } catch (e: Exception) { erreur = MessageErreur.traduire(e) } }
+            })
+
             SousTitre("Nouveau compte")
             CarteBloc {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Champ("Identifiant *", identifiant, { identifiant = it })
                     Champ("Mot de passe *", motDePasse, { motDePasse = it }, motDePasse = true)
                     Deroulant("Rôle *", Role.values().toList(), role, { it.libelle }, { role = it })
-                    BoutonPrincipal("Créer le compte") {
+                    if (config.estConfigure()) {
+                        Text("Internet est nécessaire : l'identifiant est vérifié dans la base en ligne.", color = Gris, fontSize = 12.sp)
+                    }
+                    if (occupe) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text("  Opération en cours…", color = Gris)
+                        }
+                    } else BoutonPrincipal("Créer le compte") {
+                        occupe = true; erreur = null; info = null
                         scope.launch {
                             try {
-                                repo.creerUtilisateur(identifiant, motDePasse, role)
-                                identifiant = ""; motDePasse = ""; role = null
-                                erreur = null; info = null
-                                recharger()
+                                val r = CreationCompte(repo, config).creer(identifiant, motDePasse, role)
+                                if (r.etat == CreationCompte.Etat.CREE) {
+                                    identifiant = ""; motDePasse = ""; role = null
+                                    info = r.message
+                                    recharger()
+                                } else {
+                                    erreur = r.message
+                                }
                             } catch (e: Exception) {
                                 erreur = MessageErreur.traduire(e)
+                            } finally {
+                                occupe = false
                             }
                         }
                     }
@@ -84,7 +121,7 @@ fun UtilisateursScreen(repo: Repository, onBack: () -> Unit) {
             Info(info)
 
             SousTitre("Comptes existants")
-            Text("Touchez un compte pour l'activer/désactiver ou changer son mot de passe.", color = Gris, fontSize = androidx.compose.ui.unit.TextUnit.Unspecified)
+            Text("Touchez un compte pour l'activer/désactiver, changer son mot de passe ou le supprimer.", color = Gris)
             utilisateurs.forEach { u ->
                 CarteBloc(onClick = { compteOuvertId = if (compteOuvertId == u.id) null else u.id }) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -94,6 +131,10 @@ fun UtilisateursScreen(repo: Repository, onBack: () -> Unit) {
                                 Role.valueOf(u.role).libelle + " — " + (if (u.actif) "actif" else "désactivé"),
                                 color = if (u.actif) Gris else Rouge
                             )
+                            when {
+                                u.aCreer -> Text("Pas encore en ligne : à envoyer", color = Rouge, fontSize = 12.sp)
+                                u.aEnvoyer -> Text("Modifié ici : à envoyer", color = Rouge, fontSize = 12.sp)
+                            }
                         }
                     }
 
@@ -106,7 +147,8 @@ fun UtilisateursScreen(repo: Repository, onBack: () -> Unit) {
                                     try {
                                         repo.definirActifUtilisateur(u, !u.actif)
                                         erreur = null
-                                        info = u.identifiant + if (u.actif) " a été désactivé." else " a été réactivé."
+                                        info = u.identifiant + (if (u.actif) " a été désactivé." else " a été réactivé.") +
+                                            " Pensez à l'envoyer en ligne."
                                         recharger()
                                     } catch (e: Exception) {
                                         erreur = MessageErreur.traduire(e)
@@ -121,31 +163,46 @@ fun UtilisateursScreen(repo: Repository, onBack: () -> Unit) {
                                         repo.changerMotDePasse(u, nouveauMotDePasse)
                                         nouveauMotDePasse = ""
                                         erreur = null
-                                        info = "Mot de passe mis à jour pour ${u.identifiant}."
+                                        info = "Mot de passe mis à jour pour ${u.identifiant}. Pensez à l'envoyer en ligne."
+                                        recharger()
                                     } catch (e: Exception) {
                                         erreur = MessageErreur.traduire(e)
                                     }
                                 }
                             }
 
-                            if (u.identifiant != "admin") {
-                                BoutonDanger("Supprimer ce compte") {
-                                    scope.launch {
-                                        try {
-                                            repo.supprimerUtilisateur(u)
-                                            erreur = null; info = null
-                                            compteOuvertId = null
-                                            recharger()
-                                        } catch (e: Exception) {
-                                            erreur = MessageErreur.traduire(e)
-                                        }
-                                    }
-                                }
+                            if (u.identifiant != "admin" && !occupe) {
+                                BoutonDanger("Supprimer ce compte") { aSupprimer = u }
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    aSupprimer?.let { u ->
+        DialogueConfirmation(
+            message = "Supprimer le compte « ${u.identifiant} » ?\n" +
+                if (config.estConfigure()) "Il est supprimé en ligne puis sur cet appareil : Internet est nécessaire."
+                else "Il est supprimé de cet appareil.",
+            onConfirmer = {
+                aSupprimer = null
+                occupe = true; erreur = null; info = null
+                scope.launch {
+                    try {
+                        val r = SuppressionCompte(repo, config).supprimer(u)
+                        if (r.etat == SuppressionCompte.Etat.ECHEC_EN_LIGNE) erreur = r.message
+                        else { info = r.message; compteOuvertId = null }
+                        recharger()
+                    } catch (e: Exception) {
+                        erreur = MessageErreur.traduire(e)
+                    } finally {
+                        occupe = false
+                    }
+                }
+            },
+            onAnnuler = { aSupprimer = null }
+        )
     }
 }

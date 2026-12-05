@@ -1,5 +1,6 @@
 package com.pps.parapente.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -13,10 +14,17 @@ data class UtilisateurEntity(
     val role: String,
     val piloteId: Int? = null,
     val actif: Boolean = true,
-    val updatedAt: Long = System.currentTimeMillis() // synchronisation : date de dernière modification
+    val updatedAt: Long = System.currentTimeMillis(), // synchronisation : date de dernière modification
+    /** Créé ou modifié ici et pas encore envoyé en ligne (bandeau de la gestion des comptes). */
+    @ColumnInfo(defaultValue = "0") val aEnvoyer: Boolean = false,
+    /** Créé ici et absent en ligne : à l'envoi, il est ajouté seulement si l'identifiant est encore libre en ligne. */
+    @ColumnInfo(defaultValue = "0") val aCreer: Boolean = false
 )
 
-@Entity(tableName = "pilotes", indices = [Index(value = ["numeroLicence"], unique = true)])
+@Entity(
+    tableName = "pilotes",
+    indices = [Index(value = ["numeroLicence"], unique = true), Index(value = ["numeroPilote"], unique = true)]
+)
 data class PiloteEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val numeroLicence: String,
@@ -28,7 +36,11 @@ data class PiloteEntity(
     val anneeNaissance: Int? = null,
     val genre: String? = null, // "Homme" ou "Femme"
     val updatedAt: Long = System.currentTimeMillis(), // synchronisation : date de dernière modification
-    val supabaseId: Int? = null // synchronisation : id attribué par Supabase (cache, pour les clés étrangères)
+    val supabaseId: Int? = null, // synchronisation : id attribué par Supabase (cache, pour les clés étrangères)
+    /** Numéro de pilote (dossard), facultatif. */
+    val numeroPilote: Int? = null,
+    /** POMPIER (championnat) ou OPEN (hors championnat). */
+    @ColumnInfo(defaultValue = "'POMPIER'") val categorie: String = Categorie.POMPIER.name
 )
 
 @Entity(tableName = "epreuves")
@@ -107,7 +119,36 @@ data class ResultatEntity(
     val disqualifie: Boolean = false,
     val saisiPar: String? = null,
     val dateSaisie: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis() // synchronisation : date de dernière modification
+    val updatedAt: Long = System.currentTimeMillis(), // synchronisation : date de dernière modification
+    /** Saisi ou modifié ici et pas encore envoyé en ligne (bandeau de la saisie des résultats). */
+    @ColumnInfo(defaultValue = "1") val aEnvoyer: Boolean = true
+)
+
+/**
+ * Historique des modifications de points, en lecture seule une fois écrit.
+ * Pilote et épreuve sont recopiés au moment de l'action : la ligne reste lisible après leur suppression.
+ * Synchronisé avec la table historique_points en ligne par simple union des lignes (clé : uuid) :
+ * une ligne n'est jamais modifiée ni supprimée, ni ici ni en ligne.
+ */
+@Entity(tableName = "historique_points", indices = [Index(value = ["uuid"], unique = true)])
+data class HistoriquePointEntity(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val uuid: String = java.util.UUID.randomUUID().toString(),
+    val dateAction: Long = System.currentTimeMillis(),
+    val auteur: String? = null,
+    val auteurRole: String? = null,
+    val piloteLicence: String? = null,
+    val piloteNom: String? = null,
+    val epreuveUuid: String? = null,
+    val epreuveNom: String? = null,
+    val categorie: String? = null,
+    val typeAction: String,
+    val pointsAvant: Double? = null, // null pour une première saisie
+    val pointsApres: Double? = null,
+    val motif: String? = null,
+    val valeursJson: String? = null,
+    /** Écrite ici et pas encore envoyée en ligne. */
+    @ColumnInfo(defaultValue = "1") val aEnvoyer: Boolean = true
 )
 
 // ====================================================================== Planning (version PC 0.5)

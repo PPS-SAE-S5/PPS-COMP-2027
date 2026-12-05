@@ -11,6 +11,12 @@ class Repository(private val db: AppDatabase) {
 
     private val dao = db.dao()
 
+    /** Exécute le bloc dans une seule transaction de la base locale : tout ou rien. */
+    suspend fun <T> enTransaction(bloc: suspend () -> T): T = db.withTransaction { bloc() }
+
+    /** Compte connecté : auteur des lignes de l'historique des points. */
+    var session: UtilisateurEntity? = null
+
     // ------------------------------------------------------------------ Authentification
 
     suspend fun seConnecter(identifiant: String, motDePasse: String): UtilisateurEntity? {
@@ -19,36 +25,82 @@ class Repository(private val db: AppDatabase) {
     }
 
     /**
-     * Bouton « Non, je veux uniquement suivre le classement » (comme sur PC) : connexion avec le compte
-     * invité (rôle Pilote = classement seulement). Si ce compte n'existe pas encore sur cet appareil,
-     * il est créé automatiquement. Renvoie null s'il existe mais a été désactivé ou si son mot de passe a changé.
+     * Bouton « Non, je veux uniquement suivre le classement » : connexion avec le compte invité (rôle Pilote).
+     * Le compte est recréé s'il a disparu. Renvoie null s'il a été désactivé ou si son mot de passe a changé.
      */
     suspend fun connexionInvite(): UtilisateurEntity? {
-        seConnecter(Invite.IDENTIFIANT, Invite.MOT_DE_PASSE)?.let { return it }
-        if (dao.tousUtilisateurs().any { it.identifiant == Invite.IDENTIFIANT }) return null
-        dao.insererUtilisateur(
-            UtilisateurEntity(
-                identifiant = Invite.IDENTIFIANT,
-                motDePasse = Securite.hacher(Invite.MOT_DE_PASSE),
-                role = Role.PILOTE.name
-            )
-        )
+        verifierCompteInvite()
         return seConnecter(Invite.IDENTIFIANT, Invite.MOT_DE_PASSE)
+    }
+
+    /**
+     * Recrée les comptes « invité » et « admin » s'ils n'existent plus sur l'appareil (admin / admin123, comme
+     * le schéma de la version PC). Sans eux, personne ne pourrait se connecter sur un téléphone non configuré.
+     */
+    suspend fun verifierCompteInvite() {
+        if (!compteExiste(Invite.IDENTIFIANT)) {
+            creerCompteDepuisEnLigne(Invite.IDENTIFIANT, Securite.hacher(Invite.MOT_DE_PASSE), Role.PILOTE, true, null)
+        }
+        if (!compteExiste("admin")) {
+            creerCompteDepuisEnLigne("admin", Securite.hacher("admin123"), Role.ADMINISTRATEUR, true, 0L)
+        }
     }
 
     // ------------------------------------------------------------------ Utilisateurs
 
     suspend fun utilisateurs(): List<UtilisateurEntity> = dao.tousUtilisateurs()
 
+    /** Comptes affichés dans la gestion des comptes : tous sauf le compte invité. */
+    suspend fun utilisateursGerables(): List<UtilisateurEntity> {
+        val invite = Invite.IDENTIFIANT.lowercase()
+        return dao.tousUtilisateurs().filter { it.identifiant.trim().lowercase() != invite }
+    }
+
+    /** Vrai si un compte porte cet identifiant sur l'appareil (majuscules et minuscules confondues). */
+    suspend fun compteExiste(identifiant: String): Boolean {
+        val cle = identifiant.trim().lowercase()
+        return dao.tousUtilisateurs().any { it.identifiant.trim().lowercase() == cle }
+    }
+
+    /**
+     * Crée un compte sur l'appareil, marqué « à créer » en ligne. La vérification en ligne de l'identifiant
+     * est faite avant, par CreationCompte.
+     */
     suspend fun creerUtilisateur(identifiant: String, motDePasse: String, role: Role?) {
         if (identifiant.isBlank() || motDePasse.isEmpty() || role == null)
             throw ErreurMetier("Identifiant, mot de passe et rôle sont obligatoires.")
         dao.insererUtilisateur(
-            UtilisateurEntity(identifiant = identifiant.trim(), motDePasse = Securite.hacher(motDePasse), role = role.name)
+            UtilisateurEntity(
+                identifiant = identifiant.trim(), motDePasse = Securite.hacher(motDePasse), role = role.name,
+                aEnvoyer = true, aCreer = true
+            )
         )
     }
 
+    /** Copie sur l'appareil d'un compte lu en ligne (rien à renvoyer). */
+    suspend fun creerCompteDepuisEnLigne(identifiant: String, motDePasseHache: String, role: Role, actif: Boolean, majLe: Long?) {
+        dao.insererUtilisateur(
+            UtilisateurEntity(
+                identifiant = identifiant, motDePasse = motDePasseHache, role = role.name, actif = actif,
+                updatedAt = majLe ?: System.currentTimeMillis()
+            )
+        )
+    }
+
+    /** Remplace un compte de l'appareil par sa version en ligne, plus récente. */
+    suspend fun mettreAJourCompteDepuisEnLigne(u: UtilisateurEntity, motDePasseHache: String, role: Role, actif: Boolean, majLe: Long?) {
+        dao.majUtilisateur(
+            u.copy(
+                motDePasse = motDePasseHache, role = role.name, actif = actif,
+                updatedAt = majLe ?: System.currentTimeMillis(), aEnvoyer = false, aCreer = false
+            )
+        )
+    }
+
+    /** Suppression sur l'appareil seulement ; la suppression en ligne est faite avant, par SuppressionCompte. */
     suspend fun supprimerUtilisateur(u: UtilisateurEntity) {
+        if (u.identifiant.trim().equals(Invite.IDENTIFIANT, ignoreCase = true))
+            throw ErreurMetier("Le compte invité ne peut pas être supprimé.")
         if (u.identifiant == "admin")
             throw ErreurMetier("Le compte administrateur par défaut ne peut pas être supprimé.")
         dao.supprimerUtilisateur(u.id)
@@ -66,6 +118,10 @@ class Repository(private val db: AppDatabase) {
         dao.changerMotDePasse(u.id, Securite.hacher(nouveauMotDePasse))
     }
 
+    suspend fun compterComptesAEnvoyer(): Int = dao.compterComptesAEnvoyer()
+
+    suspend fun compterScoresAEnvoyer(): Int = dao.compterResultatsAEnvoyer()
+
     // ------------------------------------------------------------------ Pilotes
 
     suspend fun pilotes(): List<PiloteEntity> = dao.tousPilotes()
@@ -74,6 +130,8 @@ class Repository(private val db: AppDatabase) {
         if (p.numeroLicence.isBlank()) throw ErreurMetier("Le numéro de licence est obligatoire.")
         if (p.nom.isBlank()) throw ErreurMetier("Le nom est obligatoire.")
         if (p.prenom.isBlank()) throw ErreurMetier("Le prénom est obligatoire.")
+        if (p.numeroPilote != null && p.numeroPilote <= 0)
+            throw ErreurMetier("Le numéro de pilote doit être un nombre entier positif.")
     }
 
     suspend fun creerPilote(p: PiloteEntity) {
@@ -87,7 +145,7 @@ class Repository(private val db: AppDatabase) {
 
     suspend fun majPilote(p: PiloteEntity) {
         validerPilote(p)
-        dao.majPilote(p)
+        dao.majPilote(p.copy(updatedAt = System.currentTimeMillis()))
     }
 
     suspend fun supprimerPilote(id: Int) = dao.supprimerPilote(id)
@@ -164,45 +222,58 @@ class Repository(private val db: AppDatabase) {
     private fun construireVariables(pilote: PiloteEntity, saisies: Map<String, Double>): Map<String, Double> =
         saisies + mapOf("age" to pilote.age.toDouble(), "poidsPilote" to (pilote.poids ?: 0.0))
 
-    private suspend fun sauverResultat(
-        epreuveId: Int, piloteId: Int, valeurs: Map<String, Double>,
-        points: Double, disqualifie: Boolean, saisiPar: String
-    ) {
-        val existant = dao.resultat(epreuveId, piloteId)
-        dao.enregistrerResultat(
-            ResultatEntity(
-                id = existant?.id ?: 0, epreuveId = epreuveId, piloteId = piloteId,
-                valeursJson = mapVersJson(valeurs), points = points,
-                disqualifie = disqualifie, saisiPar = saisiPar
-            )
-        )
-    }
-
-    /** Mode FORMULE : calcule et enregistre les points d'UN pilote. */
+    /** Mode FORMULE : calcule et enregistre les points d'UN pilote. Le motif (facultatif) va dans l'historique. */
     suspend fun calculerFormule(
         ep: EpreuveComplete, pilote: PiloteEntity, valeurs: Map<String, Double>,
-        disqualifie: Boolean, saisiPar: String
+        disqualifie: Boolean, saisiPar: String, motif: String? = null
     ) {
         if (ep.epreuve.modeCalcul != Mode.FORMULE) throw ErreurMetier("Cette épreuve n'est pas en mode Formule.")
         val points = if (disqualifie) 0.0
         else evaluerFormule(ep.epreuve.formule ?: "", construireVariables(pilote, valeurs))
-        sauverResultat(ep.epreuve.id, pilote.id, valeurs, points, disqualifie, saisiPar)
-    }
-
-    /** Mode BAREME : enregistre la valeur brute puis recalcule les points de TOUS les pilotes. */
-    suspend fun enregistrerBareme(
-        ep: EpreuveComplete, pilote: PiloteEntity, valeurs: Map<String, Double>,
-        disqualifie: Boolean, saisiPar: String
-    ) {
-        if (ep.epreuve.modeCalcul != Mode.BAREME) throw ErreurMetier("Cette épreuve n'est pas en mode Barème.")
         db.withTransaction {
-            sauverResultat(ep.epreuve.id, pilote.id, valeurs, 0.0, disqualifie, saisiPar)
-            recalculerBareme(ep)
+            val avant = dao.resultat(ep.epreuve.id, pilote.id)
+            val apres = nouveauResultat(avant, ep.epreuve.id, pilote.id, valeurs, points, disqualifie, saisiPar)
+            dao.enregistrerResultat(apres)
+            journaliser(avant, apres, null, motif)
         }
     }
 
-    /** Classe tous les résultats sur la variable clé puis attribue les points du barème par rang. */
-    suspend fun recalculerBareme(ep: EpreuveComplete) {
+    /**
+     * Mode BAREME : enregistre la valeur brute puis recalcule les points de TOUS les pilotes.
+     * L'écriture intermédiaire (points à 0) n'est pas tracée : la ligne d'historique du pilote saisi
+     * compare son résultat d'avant la saisie à celui d'après le recalcul.
+     */
+    suspend fun enregistrerBareme(
+        ep: EpreuveComplete, pilote: PiloteEntity, valeurs: Map<String, Double>,
+        disqualifie: Boolean, saisiPar: String, motif: String? = null
+    ) {
+        if (ep.epreuve.modeCalcul != Mode.BAREME) throw ErreurMetier("Cette épreuve n'est pas en mode Barème.")
+        db.withTransaction {
+            val avantSaisie = dao.resultat(ep.epreuve.id, pilote.id)
+            dao.enregistrerResultat(nouveauResultat(avantSaisie, ep.epreuve.id, pilote.id, valeurs, 0.0, disqualifie, saisiPar))
+            recalculerBareme(ep, pilote.id, avantSaisie, motif)
+        }
+    }
+
+    private fun nouveauResultat(
+        existant: ResultatEntity?, epreuveId: Int, piloteId: Int, valeurs: Map<String, Double>,
+        points: Double, disqualifie: Boolean, saisiPar: String
+    ): ResultatEntity {
+        val maintenant = System.currentTimeMillis()
+        return ResultatEntity(
+            id = existant?.id ?: 0, epreuveId = epreuveId, piloteId = piloteId,
+            valeursJson = mapVersJson(valeurs), points = points, disqualifie = disqualifie, saisiPar = saisiPar,
+            dateSaisie = maintenant, updatedAt = maintenant, aEnvoyer = true
+        )
+    }
+
+    /**
+     * Classe tous les résultats sur la variable clé puis attribue les points du barème par rang.
+     * Les pilotes dont les points changent à cause du décalage des rangs sont tracés en « recalcul du barème ».
+     */
+    suspend fun recalculerBareme(
+        ep: EpreuveComplete, piloteSaisiId: Int? = null, avantSaisie: ResultatEntity? = null, motif: String? = null
+    ) {
         val e = ep.epreuve
         val cle = e.valeurCle?.takeIf { it.isNotBlank() }
             ?: throw ErreurMetier("Aucune variable de classement n'est définie pour cette épreuve.")
@@ -216,31 +287,81 @@ class Repository(private val db: AppDatabase) {
         val pointsParRang = ep.bareme.associate { it.rang to it.points }
         val dernierPalier = ep.bareme.maxByOrNull { it.rang }?.points ?: 0.0
 
-        tries.forEachIndexed { index, r ->
-            dao.enregistrerResultat(r.copy(points = pointsParRang[index + 1] ?: dernierPalier, updatedAt = System.currentTimeMillis()))
-        }
+        val nouveauxPoints = linkedMapOf<ResultatEntity, Double>()
+        tries.forEachIndexed { index, r -> nouveauxPoints[r] = pointsParRang[index + 1] ?: dernierPalier }
         val idsClasses = classables.map { it.id }.toSet()
-        resultats.filter { it.id !in idsClasses }.forEach {
-            dao.enregistrerResultat(it.copy(points = 0.0, updatedAt = System.currentTimeMillis()))
+        resultats.filter { it.id !in idsClasses }.forEach { nouveauxPoints[it] = 0.0 }
+
+        for ((r, points) in nouveauxPoints) {
+            val saisi = r.piloteId == piloteSaisiId
+            if (!saisi && r.points.compareTo(points) == 0) continue // rien ne change pour ce pilote
+            val apres = r.copy(points = points, updatedAt = System.currentTimeMillis(), aEnvoyer = true)
+            dao.enregistrerResultat(apres)
+            if (saisi) journaliser(avantSaisie, apres, null, motif)
+            else journaliser(r, apres, TypeActionPoints.RECALCUL_BAREME, null)
         }
     }
+
+    /**
+     * Ajoute une ligne à l'historique si quelque chose a changé (nouveau résultat, points ou disqualification).
+     * avant = null : première saisie pour ce pilote sur cette épreuve.
+     */
+    private suspend fun journaliser(avant: ResultatEntity?, apres: ResultatEntity, typeImpose: TypeActionPoints?, motif: String?) {
+        val change = avant == null || avant.points.compareTo(apres.points) != 0 || avant.disqualifie != apres.disqualifie
+        if (!change) return
+        var type = typeImpose ?: when {
+            avant == null -> TypeActionPoints.SAISIE
+            !avant.disqualifie && apres.disqualifie -> TypeActionPoints.DISQUALIFICATION
+            else -> TypeActionPoints.MODIFICATION
+        }
+        if (apres.disqualifie && (avant == null || !avant.disqualifie) && type != TypeActionPoints.RECALCUL_BAREME) {
+            type = TypeActionPoints.DISQUALIFICATION
+        }
+        val pilote = dao.piloteParId(apres.piloteId)
+        val epreuve = dao.epreuveParId(apres.epreuveId)
+        val auteur = session
+        dao.insererHistorique(
+            HistoriquePointEntity(
+                auteur = auteur?.identifiant ?: apres.saisiPar,
+                auteurRole = auteur?.role,
+                piloteLicence = pilote?.numeroLicence,
+                piloteNom = pilote?.nomComplet,
+                epreuveUuid = epreuve?.uuid,
+                epreuveNom = epreuve?.nom,
+                categorie = pilote?.let { libelleCategorieHistorique(it) },
+                typeAction = type.name,
+                pointsAvant = avant?.points,
+                pointsApres = apres.points,
+                motif = motif?.trim()?.takeIf { it.isNotEmpty() }?.take(500),
+                valeursJson = apres.valeursJson
+            )
+        )
+    }
+
+    /** Tout l'historique des points, du plus récent au plus ancien. */
+    suspend fun historique(): List<HistoriquePointEntity> = dao.historique()
 
     // ------------------------------------------------------------------ Résultats & classements
 
     suspend fun resultat(epreuveId: Int, piloteId: Int): ResultatEntity? = dao.resultat(epreuveId, piloteId)
 
     /** Classement d'UNE épreuve (points décroissants). */
-    suspend fun classementEpreuve(epreuveId: Int, filtre: FiltreGenre = FiltreGenre.MIXTE): List<ResultatAffiche> {
+    suspend fun classementEpreuve(
+        epreuveId: Int, filtre: FiltreGenre = FiltreGenre.GENERAL, categorie: FiltreCategorie = FiltreCategorie.TOUTES
+    ): List<ResultatAffiche> {
         val pilotes = dao.tousPilotes().associateBy { it.id }
         return dao.resultatsEpreuve(epreuveId)
             .sortedByDescending { it.points }
             .map { ResultatAffiche(it, pilotes[it.piloteId], it.valeurs()) }
-            .filter { r -> filtre == FiltreGenre.MIXTE || r.pilote?.correspond(filtre) == true }
+            .filter { r -> filtre == FiltreGenre.GENERAL || r.pilote?.correspond(filtre) == true }
+            .filter { r -> categorie.accepte(r.pilote) }
     }
 
     /** Classement général : un pilote inscrit sans résultat sur une épreuve obtient 0 point. */
-    suspend fun classementGeneral(filtre: FiltreGenre = FiltreGenre.MIXTE): List<LigneClassement> {
-        val pilotes = dao.tousPilotes().filter { it.correspond(filtre) }
+    suspend fun classementGeneral(
+        filtre: FiltreGenre = FiltreGenre.GENERAL, categorie: FiltreCategorie = FiltreCategorie.TOUTES
+    ): List<LigneClassement> {
+        val pilotes = dao.tousPilotes().filter { it.correspond(filtre) && categorie.accepte(it) }
         val epreuves = dao.toutesEpreuves().filter { it.actif && it.compteDansGeneral }
 
         val totaux = pilotes.associate { it.id to 0.0 }.toMutableMap()
@@ -348,11 +469,25 @@ class Repository(private val db: AppDatabase) {
         val nom = a.nom.trim()
         val debut = a.heureDebut?.trim().orEmpty()
         val fin = a.heureFin?.trim().orEmpty()
-        if (nom.isEmpty()) throw ErreurMetier("Le nom de l'atelier est obligatoire.")
-        if (a.journeeId <= 0) throw ErreurMetier("Choisissez la journée de cet atelier.")
-        if (debut.isNotEmpty() && !heureValide.matches(debut)) throw ErreurMetier("L'heure de début doit être au format HH:mm (ex : 08:30).")
-        if (fin.isNotEmpty() && !heureValide.matches(fin)) throw ErreurMetier("L'heure de fin doit être au format HH:mm (ex : 10:30).")
-        if (debut.isNotEmpty() && fin.isNotEmpty() && fin <= debut) throw ErreurMetier("L'heure de fin doit être après l'heure de début.")
+        val manquants = buildList {
+            if (nom.isEmpty()) add("nom de l'atelier")
+            if (a.journeeId <= 0) add("journée")
+            if (a.creneau !in Creneau.tous) add("créneau (matin ou après-midi)")
+            if (debut.isEmpty()) add("heure de début")
+            if (fin.isEmpty()) add("heure de fin")
+            if (a.lieu.isNullOrBlank()) add("lieu")
+            if (a.responsable.isNullOrBlank()) add("responsable")
+        }
+        if (manquants.size == 1)
+            throw ErreurMetier("L'atelier ne peut pas être enregistré : le champ « ${manquants[0]} » est obligatoire.")
+        if (manquants.isNotEmpty())
+            throw ErreurMetier("L'atelier ne peut pas être enregistré, champs obligatoires manquants :" + manquants.joinToString("") { "\n  • $it" })
+        val erreurs = buildList {
+            if (!heureValide.matches(debut)) add("L'heure de début « $debut » n'est pas au format HH:mm (ex : 08:00).")
+            if (!heureValide.matches(fin)) add("L'heure de fin « $fin » n'est pas au format HH:mm (ex : 10:30).")
+            if (isEmpty() && fin <= debut) add("L'heure de fin doit être après l'heure de début.")
+        }
+        if (erreurs.isNotEmpty()) throw ErreurMetier(erreurs.joinToString("\n"))
 
         val propre = a.copy(
             nom = nom, heureDebut = debut.ifEmpty { null }, heureFin = fin.ifEmpty { null },
@@ -405,7 +540,7 @@ class Repository(private val db: AppDatabase) {
                 )
             }
         }
-        val classement = classementGeneral(FiltreGenre.MIXTE)
+        val classement = classementGeneral()
         val ligne = classement.firstOrNull { it.pilote.id == pilote.id }
         return SuiviParticipant(pilote, lignes, ligne?.total ?: 0.0, ligne?.rang ?: 0, classement.size, saisies, attendues)
     }

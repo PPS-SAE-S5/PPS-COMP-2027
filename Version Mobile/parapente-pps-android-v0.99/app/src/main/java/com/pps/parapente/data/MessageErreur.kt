@@ -24,6 +24,8 @@ object MessageErreur {
                 "L'application n'a pas l'autorisation d'accéder à Internet (permission INTERNET manquante)."
             e is javax.net.ssl.SSLException ->
                 "Connexion sécurisée impossible avec Supabase. Vérifiez la date/heure du téléphone et l'adresse (URL)."
+            "unique constraint" in m && "numeropilote" in m ->
+                "Ce numéro de pilote est déjà attribué à un autre pilote."
             "unique constraint" in m && "numerolicence" in m ->
                 "Ce numéro de licence est déjà utilisé par un autre pilote."
             "unique constraint" in m && "identifiant" in m ->

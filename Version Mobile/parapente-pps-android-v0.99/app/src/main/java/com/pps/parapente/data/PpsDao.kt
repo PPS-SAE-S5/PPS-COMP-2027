@@ -22,11 +22,20 @@ interface PpsDao {
     @Update
     suspend fun majUtilisateur(u: UtilisateurEntity)
 
-    @Query("UPDATE utilisateurs SET actif = :actif, updatedAt = :maintenant WHERE id = :id")
+    @Query("UPDATE utilisateurs SET actif = :actif, updatedAt = :maintenant, aEnvoyer = 1 WHERE id = :id")
     suspend fun definirActifUtilisateur(id: Int, actif: Boolean, maintenant: Long = System.currentTimeMillis())
 
-    @Query("UPDATE utilisateurs SET motDePasse = :motDePasseHache, updatedAt = :maintenant WHERE id = :id")
+    @Query("UPDATE utilisateurs SET motDePasse = :motDePasseHache, updatedAt = :maintenant, aEnvoyer = 1 WHERE id = :id")
     suspend fun changerMotDePasse(id: Int, motDePasseHache: String, maintenant: Long = System.currentTimeMillis())
+
+    @Query("SELECT COUNT(*) FROM utilisateurs WHERE aEnvoyer = 1")
+    suspend fun compterComptesAEnvoyer(): Int
+
+    @Query("SELECT * FROM utilisateurs WHERE aEnvoyer = 1")
+    suspend fun comptesAEnvoyer(): List<UtilisateurEntity>
+
+    @Query("UPDATE utilisateurs SET aEnvoyer = 0, aCreer = 0 WHERE id = :id")
+    suspend fun marquerCompteEnvoye(id: Int)
 
     @Query("DELETE FROM utilisateurs WHERE id = :id")
     suspend fun supprimerUtilisateur(id: Int)
@@ -34,6 +43,12 @@ interface PpsDao {
     // ---------- Pilotes ----------
     @Query("SELECT * FROM pilotes ORDER BY nom, prenom")
     suspend fun tousPilotes(): List<PiloteEntity>
+
+    @Query("SELECT * FROM pilotes WHERE id = :id LIMIT 1")
+    suspend fun piloteParId(id: Int): PiloteEntity?
+
+    @Query("SELECT * FROM epreuves WHERE id = :id LIMIT 1")
+    suspend fun epreuveParId(id: Int): EpreuveEntity?
 
     @Insert
     suspend fun insererPilote(p: PiloteEntity): Long
@@ -112,6 +127,35 @@ interface PpsDao {
 
     @Query("DELETE FROM resultats WHERE id = :id")
     suspend fun supprimerResultat(id: Int)
+
+    @Query("SELECT COUNT(*) FROM resultats WHERE aEnvoyer = 1")
+    suspend fun compterResultatsAEnvoyer(): Int
+
+    @Query("SELECT * FROM resultats WHERE aEnvoyer = 1")
+    suspend fun resultatsAEnvoyer(): List<ResultatEntity>
+
+    @Query("UPDATE resultats SET aEnvoyer = 0 WHERE id = :id")
+    suspend fun marquerResultatEnvoye(id: Int)
+
+    // ---------- Historique des points (ajout et lecture seulement) ----------
+    @Insert
+    suspend fun insererHistorique(h: HistoriquePointEntity)
+
+    @Query("SELECT * FROM historique_points ORDER BY dateAction DESC, id DESC")
+    suspend fun historique(): List<HistoriquePointEntity>
+
+    /** Ligne reçue de la base en ligne : ignorée si son uuid est déjà ici. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insererHistoriqueRecu(h: HistoriquePointEntity): Long
+
+    @Query("SELECT uuid FROM historique_points")
+    suspend fun uuidsHistorique(): List<String>
+
+    @Query("SELECT * FROM historique_points WHERE aEnvoyer = 1 ORDER BY dateAction, id")
+    suspend fun historiqueAEnvoyer(): List<HistoriquePointEntity>
+
+    @Query("UPDATE historique_points SET aEnvoyer = 0 WHERE id IN (:ids)")
+    suspend fun marquerHistoriqueEnvoye(ids: List<Int>)
 
     @Query("UPDATE pilotes SET supabaseId = :supabaseId WHERE id = :id")
     suspend fun definirSupabaseIdPilote(id: Int, supabaseId: Int)

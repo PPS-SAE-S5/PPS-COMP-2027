@@ -16,13 +16,22 @@ import java.net.URLEncoder
  * bibliothèque Supabase nécessaire (HttpURLConnection + org.json, tous deux déjà inclus
  * dans Android) : donc aucune nouvelle dépendance Gradle.
  */
-class SupabaseClient(url: String, private val cleAnon: String) {
+class SupabaseClient(url: String, private val cleAnon: String, private val delaiLectureMs: Int = 25_000) {
 
     private val baseUrl = url.trimEnd('/')
 
     suspend fun recuperer(table: String, select: String): JSONArray = withContext(Dispatchers.IO) {
         val encode = URLEncoder.encode(select, "UTF-8")
         val conn = ouvrir("$baseUrl/rest/v1/$table?select=$encode", "GET")
+        val corps = lire(conn)
+        verifier(conn, corps, "lecture de la table « $table »")
+        JSONArray(corps)
+    }
+
+    /** Lecture filtrée, ex : filtre = "identifiant=eq.admin" (valeur déjà encodée pour l'URL). */
+    suspend fun recupererOu(table: String, select: String, filtre: String): JSONArray = withContext(Dispatchers.IO) {
+        val encode = URLEncoder.encode(select, "UTF-8")
+        val conn = ouvrir("$baseUrl/rest/v1/$table?select=$encode&$filtre", "GET")
         val corps = lire(conn)
         verifier(conn, corps, "lecture de la table « $table »")
         JSONArray(corps)
@@ -64,6 +73,20 @@ class SupabaseClient(url: String, private val cleAnon: String) {
         verifier(conn, corps, "suppression dans la table « $table »")
     }
 
+    /**
+     * Insertion de plusieurs lignes ; une ligne dont la colonne de conflit existe déjà en ligne est ignorée
+     * (ON CONFLICT DO NOTHING) : ni mise à jour, ni erreur.
+     */
+    suspend fun insererSansDoublon(table: String, lignes: JSONArray, colonneConflit: String): Unit = withContext(Dispatchers.IO) {
+        if (lignes.length() == 0) return@withContext
+        val encode = URLEncoder.encode(colonneConflit, "UTF-8")
+        val conn = ouvrir("$baseUrl/rest/v1/$table?on_conflict=$encode", "POST")
+        conn.setRequestProperty("Prefer", "resolution=ignore-duplicates,return=minimal")
+        ecrire(conn, lignes.toString())
+        val corps = lire(conn)
+        verifier(conn, corps, "écriture dans la table « $table »")
+    }
+
     /** Insertion simple (sans upsert) d'une ou plusieurs lignes. */
     suspend fun inserer(table: String, lignes: JSONArray): Unit = withContext(Dispatchers.IO) {
         if (lignes.length() == 0) return@withContext
@@ -73,7 +96,10 @@ class SupabaseClient(url: String, private val cleAnon: String) {
         verifier(conn, corps, "écriture dans la table « $table »")
     }
 
-    private fun ouvrir(urlStr: String, methode: String, delaiConnexion: Int = 10_000, delaiLecture: Int = 25_000): HttpURLConnection {
+    private fun ouvrir(
+        urlStr: String, methode: String,
+        delaiConnexion: Int = minOf(10_000, delaiLectureMs), delaiLecture: Int = delaiLectureMs
+    ): HttpURLConnection {
         val conn = URL(urlStr).openConnection() as HttpURLConnection
         conn.requestMethod = methode
         conn.connectTimeout = delaiConnexion

@@ -18,8 +18,9 @@ import java.time.OffsetDateTime
  *  - Les variables et barèmes d'une épreuve sont remplacés en bloc à chaque synchronisation
  *    (même logique que la modification d'une épreuve dans l'application).
  *
- * Choix assumé (comme sur PC) : les comptes utilisateurs SONT synchronisés, mot de passe
- * haché inclus — acceptable pour un outil interne au club.
+ * Comptes utilisateurs (comme sur PC) : ils sont seulement ENVOYÉS, mot de passe haché inclus, et jamais
+ * supprimés en ligne par une synchronisation. Leur lecture se fait ailleurs : vérification au démarrage
+ * (VerificationComptes) et chargement d'un compte à sa première connexion (Connexion).
  */
 class SyncService(private val db: AppDatabase, config: SyncConfig) {
 
@@ -38,6 +39,40 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
         client.ping()
     }
 
+    /**
+     * Bouton du bandeau de la saisie des résultats : reçoit les scores envoyés par les autres appareils,
+     * puis envoie les scores saisis ou modifiés ici et pas encore envoyés.
+     */
+    suspend fun synchroniserScores(): RapportSync {
+        val rapport = RapportSync()
+        client.ping()
+        db.withTransaction {
+            ecraser = false
+            tirerResultats(rapport)
+            tirerHistoriqueSecurise(rapport)
+            completerIdsSupabase()
+            pousserResultats(rapport, seulementAEnvoyer = true)
+            pousserHistoriqueSecurise(rapport)
+        }
+        return rapport
+    }
+
+    /** Bouton « Actualiser » de l'historique des points : reçoit les lignes écrites sur les autres appareils. */
+    suspend fun recevoirHistorique(): RapportSync {
+        val rapport = RapportSync()
+        client.ping()
+        db.withTransaction { tirerHistoriqueSecurise(rapport) }
+        return rapport
+    }
+
+    /** Bouton du bandeau de la gestion des comptes : envoie les comptes créés ou modifiés ici. */
+    suspend fun envoyerComptesAEnvoyer(): RapportSync {
+        val rapport = RapportSync()
+        client.ping()
+        db.withTransaction { pousserUtilisateurs(rapport, seulementAEnvoyer = true) }
+        return rapport
+    }
+
     /** Fusion dans les deux sens, sans aucune suppression. */
     suspend fun synchroniser(): RapportSync {
         val rapport = RapportSync()
@@ -45,26 +80,28 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
         // sans jamais immobiliser la base locale pendant que l'on attend le réseau.
         client.ping()
         db.withTransaction {
-            tirerUtilisateurs(rapport)
+            ecraser = false
             tirerPilotes(rapport)
             tirerEpreuves(rapport)
             tirerPlanningSecurise(rapport)
             tirerInscriptions(rapport)
             tirerResultats(rapport)
+            tirerHistoriqueSecurise(rapport)
 
-            pousserUtilisateurs(rapport)
+            pousserUtilisateurs(rapport, seulementAEnvoyer = false)
             pousserPilotes(rapport)
             pousserEpreuves(rapport)
             pousserPlanningSecurise(rapport)
             pousserInscriptions(rapport)
-            pousserResultats(rapport)
+            pousserResultats(rapport, seulementAEnvoyer = false)
+            pousserHistoriqueSecurise(rapport)
         }
         return rapport
     }
 
     /**
      * Réception « douce » : récupère les nouveautés de la base en ligne (fusion par date de modification)
-     * SANS rien envoyer et SANS rien supprimer. C'est ce qu'utilise la synchronisation automatique au démarrage :
+     * SANS rien envoyer et SANS rien supprimer, comptes exclus. C'est ce qu'utilise le chargement après connexion :
      *  - un appareil resté en retard ne peut plus RENVOYER en ligne des données supprimées entre-temps ;
      *  - une coupure réseau au démarrage ne peut plus interrompre un ENVOI (suppression puis réécriture des
      *    variables/barèmes d'une épreuve), qui laissait des épreuves vides en ligne.
@@ -74,12 +111,13 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
         client.ping()
         db.withTransaction {
             ecraser = false
-            tirerUtilisateurs(rapport)
             tirerPilotes(rapport)
             tirerEpreuves(rapport)
             tirerPlanningSecurise(rapport)
             tirerInscriptions(rapport)
             tirerResultats(rapport)
+            completerIdsSupabase()
+            tirerHistoriqueSecurise(rapport)
         }
         return rapport
     }
@@ -90,8 +128,7 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
      * Base en ligne -> application (équivalent d'un "git pull").
      * Après l'opération, pilotes, épreuves, inscriptions et résultats de l'application sont
      * IDENTIQUES à ceux de la base en ligne : ce qui n'existe pas en ligne est supprimé en local.
-     * Les comptes utilisateurs sont aussi alignés (un compte supprimé en ligne est supprimé ici),
-     * sauf le compte « admin » qui n'est jamais supprimé.
+     * Les comptes utilisateurs ne sont pas touchés : ils sont alignés au démarrage.
      */
     suspend fun recevoirDepuisSupabase(): RapportSync {
         val rapport = RapportSync()
@@ -112,22 +149,17 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
         val uuids = (0 until distEpreuves.length()).map { cle(distEpreuves.getJSONObject(it).texteOuNull("uuid")) }.toSet()
         val inscriptionsDistantes = clesLiaisonsDistantes("inscriptions_epreuve")
         val resultatsDistants = clesLiaisonsDistantes("resultats")
-        val distUtilisateurs = client.recuperer("utilisateurs", "identifiant")
-        val identifiantsDistants = (0 until distUtilisateurs.length())
-            .map { cle(distUtilisateurs.getJSONObject(it).texteOuNull("identifiant")) }.toSet()
         val planningDistant = lireUuidsPlanningDistant() // null si les tables du planning n'existent pas en ligne
 
         try {
             db.withTransaction {
-                ecraser = false
-                tirerUtilisateurs(rapport)
-
                 ecraser = true
                 tirerPilotes(rapport)
                 tirerEpreuves(rapport)
                 if (planningDistant != null) tirerPlanning(rapport) else rapport.ajouterAvertissement(messagePlanningAbsent)
                 tirerInscriptions(rapport)
                 tirerResultats(rapport)
+                tirerHistoriqueSecurise(rapport)
 
                 // Épreuves et pilotes absents en ligne : leurs inscriptions/résultats/variables/barèmes
                 // partent avec eux (ON DELETE CASCADE de Room).
@@ -140,14 +172,6 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
 
                 // Journées et ateliers supprimés en ligne : supprimés ici aussi.
                 if (planningDistant != null) supprimerPlanningLocalAbsentDuDistant(rapport, planningDistant.first, planningDistant.second)
-
-                // Comptes supprimés en ligne : supprimés ici aussi (jamais « admin »).
-                for (u in dao.tousUtilisateurs()) {
-                    if (u.identifiant != "admin" && cle(u.identifiant) !in identifiantsDistants) {
-                        dao.supprimerUtilisateur(u.id)
-                        rapport.utilisateursSupprimes++
-                    }
-                }
 
                 // Inscriptions / résultats isolés absents en ligne (pilote et épreuve existent encore).
                 val pilotesParId = dao.tousPilotes().associateBy { it.id }
@@ -171,6 +195,7 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
      * Application -> base en ligne (équivalent d'un "git push").
      * Après l'opération, la base en ligne est IDENTIQUE à l'application : ce qui n'existe pas
      * en local est supprimé en ligne (donc pour tous les appareils).
+     * Les comptes de cet appareil sont envoyés, mais aucun compte n'est supprimé en ligne.
      */
     suspend fun envoyerVersSupabase(): RapportSync {
         val rapport = RapportSync()
@@ -184,12 +209,13 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
         }
 
         db.withTransaction {
-            pousserUtilisateurs(rapport)
+            pousserUtilisateurs(rapport, seulementAEnvoyer = false)
             pousserPilotes(rapport)
             pousserEpreuves(rapport)
             val planningEnvoye = pousserPlanningSecurise(rapport)
             pousserInscriptions(rapport)
-            pousserResultats(rapport)
+            pousserResultats(rapport, seulementAEnvoyer = false)
+            pousserHistoriqueSecurise(rapport)
             supprimerDistantAbsentsDuLocal(rapport)
             if (planningEnvoye) supprimerPlanningDistantAbsentDuLocal(rapport)
         }
@@ -234,17 +260,6 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
             rapport.pilotesSupprimes++
         }
 
-        // Comptes absents en local : supprimés en ligne (jamais « admin »).
-        val identifiantsLocaux = dao.tousUtilisateurs().map { cle(it.identifiant) }.toSet()
-        val comptes = client.recuperer("utilisateurs", "identifiant")
-        for (i in 0 until comptes.length()) {
-            val identifiant = comptes.getJSONObject(i).optString("identifiant", "")
-            if (identifiant.isEmpty() || identifiant == "admin" || cle(identifiant) in identifiantsLocaux) continue
-            val valeur = java.net.URLEncoder.encode(identifiant, "UTF-8").replace("+", "%20")
-            client.supprimerOu("utilisateurs", "identifiant=eq.$valeur")
-            rapport.utilisateursSupprimes++
-        }
-
         rapport.inscriptionsSupprimees += supprimerLiaisonsDistantesAbsentes("inscriptions_epreuve", inscriptionsLocales)
         rapport.resultatsSupprimes += supprimerLiaisonsDistantesAbsentes("resultats", resultatsLocaux)
     }
@@ -275,6 +290,30 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
             cles.add(cleLiaison(p.texteOuNull("numero_licence"), e.texteOuNull("uuid")))
         }
         return cles
+    }
+
+    /**
+     * Mémorise l'id Supabase des pilotes et épreuves déjà en ligne. Sans lui, les scores d'un pilote reçu
+     * depuis la base en ligne (et jamais envoyé depuis ce téléphone) ne pouvaient pas partir avec le bouton
+     * « Synchroniser les scores » : il fallait une synchronisation complète, interdite au bénévole.
+     */
+    private suspend fun completerIdsSupabase() {
+        val pilotesLocaux = dao.tousPilotes().associateBy { cle(it.numeroLicence) }
+        val pilotes = client.recuperer("pilotes", "id,numero_licence")
+        for (i in 0 until pilotes.length()) {
+            val r = pilotes.getJSONObject(i)
+            val local = pilotesLocaux[cle(r.texteOuNull("numero_licence"))] ?: continue
+            val id = r.getInt("id")
+            if (local.supabaseId != id) dao.definirSupabaseIdPilote(local.id, id)
+        }
+        val epreuvesLocales = dao.toutesEpreuves().associateBy { cle(it.uuid) }
+        val epreuves = client.recuperer("epreuves", "id,uuid")
+        for (i in 0 until epreuves.length()) {
+            val r = epreuves.getJSONObject(i)
+            val local = epreuvesLocales[cle(r.texteOuNull("uuid"))] ?: continue
+            val id = r.getInt("id")
+            if (local.supabaseId != id) dao.definirSupabaseIdEpreuve(local.id, id)
+        }
     }
 
     /** Normalise une clé métier (licence ou uuid) pour la comparer sans souci de majuscules/espaces. */
@@ -314,43 +353,16 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
         o.put(champ, valeur ?: JSONObject.NULL)
     }
 
-    // ============================================================ COMPTES UTILISATEURS
+    // ============================================================ COMPTES UTILISATEURS (envoi seulement)
 
-    private suspend fun tirerUtilisateurs(rapport: RapportSync) {
-        val distantes = client.recuperer("utilisateurs", "*")
-        val locaux = dao.tousUtilisateurs().associateBy { it.identifiant }.toMutableMap()
-        for (i in 0 until distantes.length()) {
-            val r = distantes.getJSONObject(i)
-            val identifiant = r.getString("identifiant")
-            val majDistante = lireInstant(r, "updated_at")
-            val local = locaux[identifiant]
-            if (local != null) {
-                if (estPlusRecent(majDistante, local.updatedAt)) {
-                    dao.majUtilisateur(
-                        local.copy(
-                            motDePasse = r.getString("mot_de_passe"),
-                            role = r.getString("role"),
-                            actif = r.getBoolean("actif"),
-                            updatedAt = majDistante ?: System.currentTimeMillis()
-                        )
-                    )
-                    rapport.utilisateursRecus++
-                }
-            } else {
-                dao.insererUtilisateur(
-                    UtilisateurEntity(
-                        identifiant = identifiant, motDePasse = r.getString("mot_de_passe"),
-                        role = r.getString("role"), actif = r.getBoolean("actif"),
-                        updatedAt = majDistante ?: System.currentTimeMillis()
-                    )
-                )
-                rapport.utilisateursRecus++
-            }
-        }
-    }
-
-    private suspend fun pousserUtilisateurs(rapport: RapportSync) {
-        for (u in dao.tousUtilisateurs()) {
+    /**
+     * seulementAEnvoyer : vrai pour n'envoyer que les comptes créés ou modifiés ici.
+     * Un compte créé ici (aCreer) est AJOUTÉ seulement si son identifiant est encore libre en ligne ;
+     * sinon il reste en attente et son identifiant est signalé dans le rapport.
+     */
+    private suspend fun pousserUtilisateurs(rapport: RapportSync, seulementAEnvoyer: Boolean) {
+        val comptes = if (seulementAEnvoyer) dao.comptesAEnvoyer() else dao.tousUtilisateurs()
+        for (u in comptes) {
             val payload = JSONObject().apply {
                 put("identifiant", u.identifiant)
                 put("mot_de_passe", u.motDePasse)
@@ -358,9 +370,19 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                 put("actif", u.actif)
                 put("updated_at", versIso(u.updatedAt))
             }
-            client.envoyer("utilisateurs", payload, "identifiant")
+            if (u.aCreer) {
+                if (ComptesSupabase.existe(client, u.identifiant)) {
+                    rapport.comptesEnConflit.add(u.identifiant)
+                    continue
+                }
+                client.inserer("utilisateurs", JSONArray().put(payload))
+            } else {
+                client.envoyer("utilisateurs", payload, "identifiant")
+            }
+            dao.marquerCompteEnvoye(u.id) // validé avec le reste de la transaction
             rapport.utilisateursEnvoyes++
         }
+        if (rapport.comptesEnConflit.isNotEmpty()) rapport.ajouterAvertissement(messageConflitComptes(rapport.comptesEnConflit))
     }
 
     // ============================================================ PILOTES
@@ -383,6 +405,8 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                             email = r.texteOuNull("email"),
                             anneeNaissance = if (r.isNull("annee_naissance")) null else r.getInt("annee_naissance"),
                             genre = r.texteOuNull("genre"),
+                            categorie = categorieRecue(r, local.categorie),
+                            numeroPilote = numeroRecu(r, local),
                             updatedAt = majDistante ?: System.currentTimeMillis()
                         )
                     )
@@ -397,12 +421,29 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                         email = r.texteOuNull("email"),
                         anneeNaissance = if (r.isNull("annee_naissance")) null else r.getInt("annee_naissance"),
                         genre = r.texteOuNull("genre"),
+                        categorie = categorieRecue(r, Categorie.POMPIER.name),
+                        numeroPilote = numeroRecu(r, null),
                         updatedAt = majDistante ?: System.currentTimeMillis()
                     )
                 )
                 rapport.pilotesRecus++
             }
         }
+    }
+
+    /** Catégorie reçue ; si la colonne n'existe pas en ligne, la valeur du téléphone est gardée. */
+    private fun categorieRecue(r: JSONObject, actuelle: String): String =
+        if (!r.has("categorie")) actuelle else Categorie.depuisCode(r.texteOuNull("categorie")).name
+
+    /**
+     * Numéro de pilote reçu. Gardé tel quel si la colonne n'existe pas en ligne, ou si ce numéro est déjà
+     * attribué à un autre pilote du téléphone (le numéro est unique).
+     */
+    private suspend fun numeroRecu(r: JSONObject, local: PiloteEntity?): Int? {
+        if (!r.has("numero_pilote")) return local?.numeroPilote
+        val numero = if (r.isNull("numero_pilote")) null else r.getInt("numero_pilote")
+        if (numero != null && dao.tousPilotes().any { it.numeroPilote == numero && it.id != local?.id }) return local?.numeroPilote
+        return numero
     }
 
     private suspend fun pousserPilotes(rapport: RapportSync) {
@@ -416,6 +457,8 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                 mettreOuNull(this, "email", p.email)
                 mettreOuNull(this, "annee_naissance", p.anneeNaissance)
                 mettreOuNull(this, "genre", p.genre)
+                mettreOuNull(this, "numero_pilote", p.numeroPilote)
+                put("categorie", Categorie.depuisCode(p.categorie).name)
                 put("updated_at", versIso(p.updatedAt))
             }
             // Fusion par numéro de licence : évite les doublons si deux appareils ont inscrit
@@ -569,9 +612,12 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
 
     private val messagePlanningAbsent =
         "Le planning (journées et ateliers) n'a pas été synchronisé : les tables correspondantes n'existent pas encore en ligne. " +
-            "Exécutez une fois le script supabase_migration_v5_planning.sql dans l'éditeur SQL de Supabase, puis recommencez."
+            "Créez-les avec le script Base-de-donnees/schema.sql du dépôt (éditeur SQL de Supabase), puis recommencez."
 
-    /** Vrai si l'erreur signifie « table inexistante » ; une simple coupure réseau, elle, doit faire échouer la synchronisation. */
+    /**
+     * Vrai si l'erreur signifie « table inexistante » (planning, historique) ; une simple coupure réseau,
+     * elle, doit faire échouer la synchronisation.
+     */
     private fun tablePlanningAbsente(e: Exception): Boolean {
         val m = (e.message ?: "").lowercase()
         return "code 404" in m || "pgrst205" in m || "42p01" in m || "does not exist" in m || "could not find the table" in m
@@ -813,12 +859,94 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
         }
     }
 
-    /** Supprime des lignes de atelier_epreuves en ligne ; ignore le cas où la table n'existe pas encore (script v5 non exécuté). */
+    /** Supprime des lignes de atelier_epreuves en ligne ; ignore le cas où la table n'existe pas encore en ligne. */
     private suspend fun supprimerLiensPlanningDistants(filtre: String) {
         try {
             client.supprimerOu("atelier_epreuves", filtre)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException || !tablePlanningAbsente(e)) throw e
+        }
+    }
+
+    // ============================================================ HISTORIQUE DES POINTS (union des lignes)
+
+    private val messageHistoriqueAbsent =
+        "L'historique des points n'a pas été synchronisé : la table historique_points n'existe pas encore en ligne. " +
+            "Créez-la avec le script SQL de l'historique (éditeur SQL de Supabase), puis recommencez."
+
+    /** Table absente en ligne : avertissement et on continue ; une coupure réseau, elle, fait échouer la synchronisation. */
+    private suspend fun tirerHistoriqueSecurise(rapport: RapportSync) {
+        try {
+            tirerHistorique(rapport)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException || !tablePlanningAbsente(e)) throw e
+            rapport.ajouterAvertissement(messageHistoriqueAbsent)
+        }
+    }
+
+    private suspend fun pousserHistoriqueSecurise(rapport: RapportSync) {
+        try {
+            pousserHistorique(rapport)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException || !tablePlanningAbsente(e)) throw e
+            rapport.ajouterAvertissement(messageHistoriqueAbsent)
+        }
+    }
+
+    /** Ajoute ici les lignes en ligne qui n'y sont pas encore (repérées par uuid). Rien n'est modifié ni supprimé. */
+    private suspend fun tirerHistorique(rapport: RapportSync) {
+        val distantes = client.recuperer("historique_points", "*")
+        val connus = dao.uuidsHistorique().map { cle(it) }.toHashSet()
+        for (i in 0 until distantes.length()) {
+            val r = distantes.getJSONObject(i)
+            val uuid = r.texteOuNull("uuid")?.takeIf { it.isNotBlank() } ?: continue
+            if (!connus.add(cle(uuid))) continue
+            val ligne = HistoriquePointEntity(
+                uuid = uuid,
+                dateAction = lireInstant(r, "date_action") ?: System.currentTimeMillis(),
+                auteur = r.texteOuNull("auteur"),
+                auteurRole = r.texteOuNull("auteur_role"),
+                piloteLicence = r.texteOuNull("pilote_licence"),
+                piloteNom = r.texteOuNull("pilote_nom"),
+                epreuveUuid = r.texteOuNull("epreuve_uuid"),
+                epreuveNom = r.texteOuNull("epreuve_nom"),
+                categorie = r.texteOuNull("categorie"),
+                typeAction = r.texteOuNull("type_action") ?: TypeActionPoints.MODIFICATION.name,
+                pointsAvant = if (r.isNull("points_avant")) null else r.optDouble("points_avant", 0.0),
+                pointsApres = if (r.isNull("points_apres")) null else r.optDouble("points_apres", 0.0),
+                motif = r.texteOuNull("motif"),
+                valeursJson = r.texteOuNull("valeurs_json"),
+                aEnvoyer = false
+            )
+            if (dao.insererHistoriqueRecu(ligne) != -1L) rapport.historiqueRecu++
+        }
+    }
+
+    /** Envoie les lignes écrites ici ; une ligne déjà en ligne (même uuid) est ignorée par Supabase. */
+    private suspend fun pousserHistorique(rapport: RapportSync) {
+        for (paquet in dao.historiqueAEnvoyer().chunked(200)) {
+            val lignes = JSONArray()
+            for (h in paquet) {
+                lignes.put(JSONObject().apply {
+                    put("uuid", h.uuid)
+                    put("date_action", versIso(h.dateAction))
+                    mettreOuNull(this, "auteur", h.auteur)
+                    mettreOuNull(this, "auteur_role", h.auteurRole)
+                    mettreOuNull(this, "pilote_licence", h.piloteLicence)
+                    mettreOuNull(this, "pilote_nom", h.piloteNom)
+                    mettreOuNull(this, "epreuve_uuid", h.epreuveUuid)
+                    mettreOuNull(this, "epreuve_nom", h.epreuveNom)
+                    mettreOuNull(this, "categorie", h.categorie)
+                    put("type_action", h.typeAction)
+                    mettreOuNull(this, "points_avant", h.pointsAvant)
+                    mettreOuNull(this, "points_apres", h.pointsApres)
+                    mettreOuNull(this, "motif", h.motif)
+                    mettreOuNull(this, "valeurs_json", h.valeursJson)
+                })
+            }
+            client.insererSansDoublon("historique_points", lignes, "uuid")
+            dao.marquerHistoriqueEnvoye(paquet.map { it.id }) // validé avec le reste de la transaction
+            rapport.historiqueEnvoye += paquet.size
         }
     }
 
@@ -880,7 +1008,8 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                             points = r.optDouble("points", 0.0),
                             disqualifie = r.optBoolean("disqualifie", false),
                             saisiPar = r.texteOuNull("saisi_par"),
-                            updatedAt = majDistante ?: System.currentTimeMillis()
+                            updatedAt = majDistante ?: System.currentTimeMillis(),
+                            aEnvoyer = false
                         )
                     )
                     rapport.resultatsRecus++
@@ -893,7 +1022,8 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                         points = r.optDouble("points", 0.0),
                         disqualifie = r.optBoolean("disqualifie", false),
                         saisiPar = r.texteOuNull("saisi_par"),
-                        updatedAt = majDistante ?: System.currentTimeMillis()
+                        updatedAt = majDistante ?: System.currentTimeMillis(),
+                        aEnvoyer = false
                     )
                 )
                 rapport.resultatsRecus++
@@ -901,10 +1031,11 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
         }
     }
 
-    private suspend fun pousserResultats(rapport: RapportSync) {
+    /** seulementAEnvoyer : vrai pour n'envoyer que les scores pas encore envoyés. */
+    private suspend fun pousserResultats(rapport: RapportSync, seulementAEnvoyer: Boolean) {
         val pilotesParId = dao.tousPilotes().associateBy { it.id }
         val epreuvesParId = dao.toutesEpreuves().associateBy { it.id }
-        for (res in dao.tousResultats()) {
+        for (res in if (seulementAEnvoyer) dao.resultatsAEnvoyer() else dao.tousResultats()) {
             val piloteSid = pilotesParId[res.piloteId]?.supabaseId ?: continue
             val epreuveSid = epreuvesParId[res.epreuveId]?.supabaseId ?: continue
             val payload = JSONObject().apply {
@@ -917,7 +1048,19 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                 put("updated_at", versIso(res.updatedAt))
             }
             client.envoyer("resultats", payload, "epreuve_id,pilote_id")
+            dao.marquerResultatEnvoye(res.id) // validé avec le reste de la transaction
             rapport.resultatsEnvoyes++
         }
+    }
+
+    companion object {
+        /** Message affiché quand des comptes créés ici n'ont pas été envoyés (identifiant déjà pris en ligne). */
+        fun messageConflitComptes(identifiants: List<String>): String =
+            if (identifiants.size == 1)
+                "Le compte « ${identifiants[0]} » existe déjà en ligne : il n'a pas été envoyé. " +
+                    "Supprimez-le ici ou recréez-le avec un autre identifiant."
+            else
+                "Les comptes « ${identifiants.joinToString(" », « ")} » existent déjà en ligne : ils n'ont pas été envoyés. " +
+                    "Supprimez-les ici ou recréez-les avec d'autres identifiants."
     }
 }

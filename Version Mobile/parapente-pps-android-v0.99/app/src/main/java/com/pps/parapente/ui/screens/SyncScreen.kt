@@ -2,14 +2,11 @@ package com.pps.parapente.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pps.parapente.data.AppDatabase
@@ -46,7 +42,6 @@ import java.util.Locale
 fun SyncScreen(db: AppDatabase, config: SyncConfig, onBack: () -> Unit) {
     var url by remember { mutableStateOf(config.url) }
     var cle by remember { mutableStateOf(config.cleAnon) }
-    var auto by remember { mutableStateOf(config.syncAuto) }
     var enCours by remember { mutableStateOf(false) }
     var erreur by remember { mutableStateOf<String?>(null) }
     var resultat by remember { mutableStateOf<String?>(null) }
@@ -57,7 +52,6 @@ fun SyncScreen(db: AppDatabase, config: SyncConfig, onBack: () -> Unit) {
     fun enregistrerConfig() {
         config.url = url
         config.cleAnon = cle
-        config.syncAuto = auto
     }
 
     /** Exécute une synchronisation en arrière-plan puis affiche le résumé (ou l'erreur). */
@@ -91,7 +85,7 @@ fun SyncScreen(db: AppDatabase, config: SyncConfig, onBack: () -> Unit) {
 
     Page("Synchronisation en ligne", onBack) { pad ->
         Column(
-            Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
@@ -105,10 +99,10 @@ fun SyncScreen(db: AppDatabase, config: SyncConfig, onBack: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Champ("Project URL", url, { url = it })
                     Champ("Clé API publique (anon / publishable)", cle, { cle = it })
-                    Row2(
-                        checked = auto,
-                        onCheckedChange = { auto = it },
-                        texte = "Au démarrage, récupérer automatiquement les nouveautés de la base en ligne (rien n'est envoyé ni supprimé)"
+                    Text(
+                        "À chaque connexion, l'application récupère les nouveautés de la base en ligne " +
+                            "(rien n'est envoyé ni supprimé).",
+                        color = Gris
                     )
                 }
             }
@@ -145,8 +139,8 @@ fun SyncScreen(db: AppDatabase, config: SyncConfig, onBack: () -> Unit) {
                 confirmation = Confirmation(
                     "Synchroniser : base en ligne → application",
                     "Votre application va devenir IDENTIQUE à la base en ligne.\n\n" +
-                        "Les pilotes, épreuves, inscriptions, résultats et comptes utilisateurs (sauf « admin ») " +
-                        "qui n'existent pas en ligne seront SUPPRIMÉS de cet appareil.\n\nContinuer ?"
+                        "Les pilotes, épreuves, inscriptions, résultats et le planning qui n'existent pas en ligne " +
+                        "seront SUPPRIMÉS de cet appareil. Les comptes ne sont pas touchés.\n\nContinuer ?"
                 ) {
                     lancer("Réception terminée : l'application est maintenant identique à la base en ligne.") {
                         SyncService(db, config).recevoirDepuisSupabase()
@@ -162,9 +156,9 @@ fun SyncScreen(db: AppDatabase, config: SyncConfig, onBack: () -> Unit) {
                 confirmation = Confirmation(
                     "Synchroniser : application → base en ligne",
                     "La base en ligne va devenir IDENTIQUE à votre application.\n\n" +
-                        "Les pilotes, épreuves, inscriptions, résultats et comptes utilisateurs (sauf « admin ») " +
-                        "qui n'existent pas dans cette application seront SUPPRIMÉS de la base en ligne, " +
-                        "donc pour tous les appareils.\n\nContinuer ?"
+                        "Les pilotes, épreuves, inscriptions, résultats et le planning qui n'existent pas dans " +
+                        "cette application seront SUPPRIMÉS de la base en ligne, donc pour tous les appareils. " +
+                        "Les comptes de cet appareil sont envoyés, aucun compte n'est supprimé en ligne.\n\nContinuer ?"
                 ) {
                     lancer("Envoi terminé : la base en ligne est maintenant identique à l'application.") {
                         SyncService(db, config).envoyerVersSupabase()
@@ -188,8 +182,9 @@ fun SyncScreen(db: AppDatabase, config: SyncConfig, onBack: () -> Unit) {
             resultat?.let { Text(it) }
 
             Text(
-                "Remarque : les comptes utilisateurs sont synchronisés comme le reste. Les deux boutons « miroir » " +
-                    "suppriment aussi les comptes (sauf « admin ») ; « Fusionner » ne supprime jamais rien.",
+                "Comptes utilisateurs : ils sont envoyés en ligne, jamais supprimés par une synchronisation. " +
+                    "Un compte se supprime depuis « Gestion des comptes » (en ligne puis sur l'appareil). " +
+                    "Au démarrage, l'application aligne ses comptes sur ceux de la base en ligne.",
                 color = Gris
             )
         }
@@ -198,15 +193,3 @@ fun SyncScreen(db: AppDatabase, config: SyncConfig, onBack: () -> Unit) {
 
 /** Demande de confirmation affichée avant une synchronisation qui supprime des données. */
 private class Confirmation(val titre: String, val message: String, val action: () -> Unit)
-
-/** Ligne case à cocher + texte (évite d'ajouter une dépendance pour un simple CheckBox+Label). */
-@Composable
-private fun Row2(checked: Boolean, onCheckedChange: (Boolean) -> Unit, texte: String) {
-    androidx.compose.foundation.layout.Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Checkbox(checked = checked, onCheckedChange = onCheckedChange, colors = CheckboxDefaults.colors())
-        Text(texte)
-    }
-}

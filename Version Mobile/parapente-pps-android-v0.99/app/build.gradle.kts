@@ -1,8 +1,20 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
 }
+
+// URL et clé Supabase par défaut, lues dans local.properties (fichier non versionné) :
+//   supabase.url=https://xxxxxxxx.supabase.co
+//   supabase.anonKey=sb_publishable_...
+val proprietesLocales = Properties().apply {
+    val fichier = rootProject.file("local.properties")
+    if (fichier.isFile) fichier.inputStream().use { load(it) }
+}
+fun texteBuildConfig(cle: String): String =
+    "\"" + (proprietesLocales.getProperty(cle) ?: "").trim().replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
     namespace = "com.pps.parapente"
@@ -13,7 +25,9 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 1
-        versionName = "3.0"
+        versionName = "3.1"
+        buildConfigField("String", "SUPABASE_URL", texteBuildConfig("supabase.url"))
+        buildConfigField("String", "SUPABASE_CLE", texteBuildConfig("supabase.anonKey"))
     }
 
     buildTypes {
@@ -30,6 +44,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.14"
