@@ -53,7 +53,28 @@ public class SyncService {
         try {
             ecraser = false;
             tirerResultats(conn, rapport);
+            tirerHistoriqueSecurise(conn, rapport);
+            completerIdsSupabase(conn);
             pousserResultats(conn, rapport, true);
+            pousserHistoriqueSecurise(conn, rapport);
+            conn.commit();
+        } catch (Exception e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(autoCommitInitial);
+        }
+        return rapport;
+    }
+
+    /** Réception des lignes de l'historique des points écrites sur les autres appareils (écran de l'historique). */
+    public RapportSync recevoirHistorique() throws Exception {
+        RapportSync rapport = new RapportSync();
+        Connection conn = DatabaseManager.getConnection();
+        boolean autoCommitInitial = conn.getAutoCommit();
+        conn.setAutoCommit(false);
+        try {
+            tirerHistoriqueSecurise(conn, rapport);
             conn.commit();
         } catch (Exception e) {
             conn.rollback();
@@ -101,6 +122,7 @@ public class SyncService {
             tirerPlanningSecurise(conn, rapport);
             tirerInscriptions(conn, rapport);
             tirerResultats(conn, rapport);
+            tirerHistoriqueSecurise(conn, rapport);
 
             pousserUtilisateurs(conn, rapport, false);
             pousserPilotes(conn, rapport);
@@ -108,6 +130,7 @@ public class SyncService {
             pousserPlanningSecurise(conn, rapport);
             pousserInscriptions(conn, rapport);
             pousserResultats(conn, rapport, false);
+            pousserHistoriqueSecurise(conn, rapport);
 
             conn.commit();
         } catch (Exception e) {
@@ -138,6 +161,8 @@ public class SyncService {
             tirerPlanningSecurise(conn, rapport);
             tirerInscriptions(conn, rapport);
             tirerResultats(conn, rapport);
+            completerIdsSupabase(conn);
+            tirerHistoriqueSecurise(conn, rapport);
             conn.commit();
         } catch (Exception e) {
             conn.rollback();
@@ -176,6 +201,7 @@ public class SyncService {
             boolean planningLu = tirerPlanningSecurise(conn, rapport);
             tirerInscriptions(conn, rapport);
             tirerResultats(conn, rapport);
+            tirerHistoriqueSecurise(conn, rapport);
 
             supprimerLocalAbsentsDuDistant(conn, rapport, distPilotes, distEpreuves);
             if (planningLu) supprimerPlanningLocalAbsentDuDistant(conn, rapport);
@@ -217,6 +243,7 @@ public class SyncService {
             boolean planningEnvoye = pousserPlanningSecurise(conn, rapport);
             pousserInscriptions(conn, rapport);
             pousserResultats(conn, rapport, false);
+            pousserHistoriqueSecurise(conn, rapport);
 
             supprimerDistantAbsentsDuLocal(conn, rapport);
             if (planningEnvoye) supprimerPlanningDistantAbsentDuLocal(conn, rapport);
@@ -1149,6 +1176,152 @@ public class SyncService {
         try (PreparedStatement ps = conn.prepareStatement("UPDATE resultats SET a_envoyer = FALSE WHERE id = ?")) {
             for (int id : envoyes) {
                 ps.setInt(1, id);
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    //  HISTORIQUE DES POINTS
+
+    private static final String MESSAGE_HISTORIQUE_ABSENT = "L'historique des points n'a pas été synchronisé : "
+            + "la table historique_points n'existe pas encore en ligne. Créez-la avec Base-de-donnees/schema.sql "
+            + "(éditeur SQL de Supabase), puis recommencez.";
+
+    /** Vrai si l'erreur signifie "table inexistante" */
+    private static boolean tableAbsente(Exception e) {
+        String m = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
+        return m.contains("code 404") || m.contains("pgrst205") || m.contains("42p01")
+                || m.contains("does not exist") || m.contains("could not find the table");
+    }
+
+    private void tirerHistoriqueSecurise(Connection conn, RapportSync rapport) throws Exception {
+        try {
+            tirerHistorique(conn, rapport);
+        } catch (Exception e) {
+            if (!tableAbsente(e)) throw e;
+            rapport.ajouterAvertissement(MESSAGE_HISTORIQUE_ABSENT);
+        }
+    }
+
+    private void pousserHistoriqueSecurise(Connection conn, RapportSync rapport) throws Exception {
+        try {
+            pousserHistorique(conn, rapport);
+        } catch (Exception e) {
+            if (!tableAbsente(e)) throw e;
+            rapport.ajouterAvertissement(MESSAGE_HISTORIQUE_ABSENT);
+        }
+    }
+
+    /** Ajoute les lignes en ligne absentes en local */
+    private void tirerHistorique(Connection conn, RapportSync rapport) throws Exception {
+        JSONArray distantes = client.recuperer("historique_points", "*");
+        Set<String> connus = lireClesLocales(conn, "SELECT uuid FROM historique_points");
+        String sql = "INSERT INTO historique_points (uuid, date_action, auteur, auteur_role, pilote_licence, pilote_nom, "
+                + "epreuve_uuid, epreuve_nom, categorie, type_action, points_avant, points_apres, motif, valeurs_json, a_envoyer) "
+                + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,FALSE)";
+        try (PreparedStatement ins = conn.prepareStatement(sql)) {
+            for (int i = 0; i < distantes.length(); i++) {
+                JSONObject r = distantes.getJSONObject(i);
+                String uuid = texte(r, "uuid");
+                if (uuid == null || uuid.isBlank() || !connus.add(cle(uuid))) continue;
+                Instant date = lireInstant(r, "date_action");
+                ins.setString(1, uuid);
+                ins.setTimestamp(2, Timestamp.from(date != null ? date : Instant.now()));
+                ins.setString(3, texte(r, "auteur"));
+                ins.setString(4, texte(r, "auteur_role"));
+                ins.setString(5, texte(r, "pilote_licence"));
+                ins.setString(6, texte(r, "pilote_nom"));
+                ins.setString(7, texte(r, "epreuve_uuid"));
+                ins.setString(8, texte(r, "epreuve_nom"));
+                ins.setString(9, texte(r, "categorie"));
+                String type = texte(r, "type_action");
+                ins.setString(10, type != null ? type : "MODIFICATION");
+                setNullableDouble(ins, 11, r, "points_avant");
+                setNullableDouble(ins, 12, r, "points_apres");
+                ins.setString(13, texte(r, "motif"));
+                ins.setString(14, texte(r, "valeurs_json"));
+                ins.executeUpdate();
+                rapport.historiqueRecu++;
+            }
+        }
+    }
+
+    /** Envoie les lignes écrites ici ; une ligne déjà en ligne (même uuid) est ignorée par Supabase. */
+    private void pousserHistorique(Connection conn, RapportSync rapport) throws Exception {
+        List<Integer> ids = new ArrayList<>();
+        JSONArray lignes = new JSONArray();
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT * FROM historique_points WHERE a_envoyer = TRUE ORDER BY date_action, id")) {
+            while (rs.next()) {
+                JSONObject o = new JSONObject();
+                o.put("uuid", rs.getString("uuid"));
+                o.put("date_action", versIso(rs.getTimestamp("date_action")));
+                mettreOuNull(o, "auteur", rs.getString("auteur"));
+                mettreOuNull(o, "auteur_role", rs.getString("auteur_role"));
+                mettreOuNull(o, "pilote_licence", rs.getString("pilote_licence"));
+                mettreOuNull(o, "pilote_nom", rs.getString("pilote_nom"));
+                mettreOuNull(o, "epreuve_uuid", rs.getString("epreuve_uuid"));
+                mettreOuNull(o, "epreuve_nom", rs.getString("epreuve_nom"));
+                mettreOuNull(o, "categorie", rs.getString("categorie"));
+                o.put("type_action", rs.getString("type_action"));
+                mettreDoubleOuNull(o, "points_avant", rs, "points_avant");
+                mettreDoubleOuNull(o, "points_apres", rs, "points_apres");
+                mettreOuNull(o, "motif", rs.getString("motif"));
+                mettreOuNull(o, "valeurs_json", rs.getString("valeurs_json"));
+                lignes.put(o);
+                ids.add(rs.getInt("id"));
+            }
+        }
+        // Envoi par paquets de 200 lignes
+        for (int debut = 0; debut < lignes.length(); debut += 200) {
+            JSONArray paquet = new JSONArray();
+            for (int i = debut; i < Math.min(debut + 200, lignes.length()); i++) paquet.put(lignes.get(i));
+            client.insererSansDoublon("historique_points", paquet, "uuid");
+        }
+        // Lignes maintenant en ligne (validé avec le reste de la transaction)
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE historique_points SET a_envoyer = FALSE WHERE id = ?")) {
+            for (int id : ids) {
+                ps.setInt(1, id);
+                ps.executeUpdate();
+            }
+        }
+        rapport.historiqueEnvoye += ids.size();
+    }
+
+    /** Texte JSON ou null si absent ou null */
+    private static String texte(JSONObject o, String champ) {
+        return !o.has(champ) || o.isNull(champ) ? null : o.optString(champ, null);
+    }
+
+    /**
+     * Mémorise l'id Supabase des pilotes et épreuves déjà en ligne
+     */
+    private void completerIdsSupabase(Connection conn) throws Exception {
+        JSONArray pilotes = client.recuperer("pilotes", "id,numero_licence");
+        try (PreparedStatement ps = conn.prepareStatement(
+                "UPDATE pilotes SET supabase_id = ? WHERE LOWER(TRIM(numero_licence)) = ? "
+                        + "AND (supabase_id IS NULL OR supabase_id <> ?)")) {
+            for (int i = 0; i < pilotes.length(); i++) {
+                JSONObject r = pilotes.getJSONObject(i);
+                String licence = texte(r, "numero_licence");
+                if (licence == null) continue;
+                ps.setInt(1, r.getInt("id"));
+                ps.setString(2, cle(licence));
+                ps.setInt(3, r.getInt("id"));
+                ps.executeUpdate();
+            }
+        }
+        JSONArray epreuves = client.recuperer("epreuves", "id,uuid");
+        try (PreparedStatement ps = conn.prepareStatement(
+                "UPDATE epreuves SET supabase_id = ? WHERE LOWER(TRIM(uuid)) = ? "
+                        + "AND (supabase_id IS NULL OR supabase_id <> ?)")) {
+            for (int i = 0; i < epreuves.length(); i++) {
+                JSONObject r = epreuves.getJSONObject(i);
+                String uuid = texte(r, "uuid");
+                if (uuid == null) continue;
+                ps.setInt(1, r.getInt("id"));
+                ps.setString(2, cle(uuid));
+                ps.setInt(3, r.getInt("id"));
                 ps.executeUpdate();
             }
         }

@@ -1,5 +1,6 @@
 package com.pps.parapente.controller;
 
+import com.pps.parapente.service.VerificationComptesService;
 import com.pps.parapente.dao.UtilisateurDAO;
 import com.pps.parapente.model.Role;
 import com.pps.parapente.model.Utilisateur;
@@ -71,7 +72,10 @@ public class GestionUtilisateursController {
 
     private void chargerDonnees() {
         try {
-            donnees.setAll(utilisateurDAO.listerTous());
+            // Le compte invité n'est pas géré en local : il est recréé au démarrage et ne doit être ni modifié ni supprimé
+            donnees.setAll(utilisateurDAO.listerTous().stream()
+                    .filter(u -> !VerificationComptesService.COMPTE_INVITE.equalsIgnoreCase(u.getIdentifiant().trim()))
+                    .toList());
             bandeauSynchro.actualiser();
             /* Recharge aussi la sélection affichée (son statut actif a pu changer) */
             Utilisateur selection = tableUtilisateurs.getSelectionModel().getSelectedItem();

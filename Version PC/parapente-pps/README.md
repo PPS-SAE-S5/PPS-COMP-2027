@@ -8,7 +8,8 @@ Documentation : [Documentation utilisateur (PC)](https://github.com/PPS-SAE-S5/P
 
 | Version | Release | Sprint |
 |---|---|---|
-| [Version 1.2](#nouveautés-version-12) | Non publiée (développement en cours) | [Sprint 3](https://github.com/PPS-SAE-S5/PPS-COMP-2027/milestone/4) |
+| [Version 1.3](#nouveautés-version-13) | Non publiée (développement en cours) | [Sprint 4](https://github.com/PPS-SAE-S5/PPS-COMP-2027/milestone/5) |
+| [Version 1.2](#nouveautés-version-12) | [Release 3.0](https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/tag/v3) (27/11/2026) | [Sprint 3](https://github.com/PPS-SAE-S5/PPS-COMP-2027/milestone/4) |
 | [Version 1.1](#nouveautés-version-11) | [Release 2.1](https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/tag/v2.1) (10/11/2026) | [Sprint 3](https://github.com/PPS-SAE-S5/PPS-COMP-2027/milestone/4) |
 | [Version 1.0](#nouveautés-version-10) | [Release 2.0](https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/tag/v2.0) (02/11/2026) | [Sprint 2](https://github.com/PPS-SAE-S5/PPS-COMP-2027/milestone/3) |
 | [Version 0.6](#nouveautés-version-06) | | [Sprint 2](https://github.com/PPS-SAE-S5/PPS-COMP-2027/milestone/3) |
@@ -16,6 +17,38 @@ Documentation : [Documentation utilisateur (PC)](https://github.com/PPS-SAE-S5/P
 | [Version 0.4](#nouveautés-version-04) | | [Sprint 2](https://github.com/PPS-SAE-S5/PPS-COMP-2027/milestone/3) |
 | [Version 0.3](#nouveautés-version-03) | | [Sprint 2](https://github.com/PPS-SAE-S5/PPS-COMP-2027/milestone/3) |
 | [Version 0.2](#nouveautés-version-02) | | [Sprint 1](https://github.com/PPS-SAE-S5/PPS-COMP-2027/milestone/2) |
+
+## Nouveautés version 1.3
+
+Modifications réalisées depuis la release 3.0, sur les branches `Dev-ordinateur-S4` et `Dev-ordinateur-S4B`.
+
+1. **Sponsors sur l'écran de connexion** ([issue #53](https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/53)) : la liste vient du fichier `sponsors.csv` du dossier de données, une ligne `nom;logo` par sponsor (séparateur `;` ou `,`, lignes `#` et ligne d'en-tête ignorées, fichier UTF-8 ou enregistré par Excel). Les logos sont cherchés dans le sous-dossier `sponsors/`, puis parmi ceux livrés avec l'application. Le fichier n'est jamais créé automatiquement : sans fichier, ou avec un fichier vide, la zone des sponsors n'est pas affichée.
+2. **Dossier de données hors du dossier de lancement** ([issue #55](https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/55)) : la base et les fichiers de configuration sont dans un dossier `PPS_local` propre à l'utilisateur :
+   - Windows : `%APPDATA%\PPS_local`
+   - macOS : `~/Library/Application Support/PPS_local`
+   - Linux : `$XDG_DATA_HOME/PPS_local`, sinon `~/.local/share/PPS_local`
+
+   Au premier lancement, les fichiers d'un ancien dossier `data/` sont copiés dans `PPS_local` (sans jamais écraser un fichier existant). La propriété Java `pps.dossier.donnees` permet de choisir un autre dossier ; les tests l'utilisent pour écrire dans `target/donnees-test`.
+3. **Écran de chargement au démarrage** ([issue #56](https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/56)) : le compte `invité` est recréé s'il manque, puis les comptes de l'ordinateur sont comparés à la table `utilisateurs` en ligne. Un compte absent en ligne est supprimé de l'ordinateur (sauf `invité`, `admin` et les comptes pas encore envoyés), un compte modifié en ligne plus récemment est mis à jour. Si la table en ligne est vide, rien n'est supprimé. Hors ligne, l'application démarre et l'écran de connexion indique pourquoi les comptes n'ont pas été vérifiés.\
+   À la connexion, un compte absent de l'ordinateur est cherché en ligne : si le mot de passe correspond, il est copié sur l'ordinateur.
+4. **Chargement des données après la connexion** ([issue #57](https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/57)) : après chaque connexion réussie, compte invité compris, l'ordinateur reçoit les nouveautés de la base en ligne, sans rien envoyer ni supprimer. En cas d'échec, un message le signale et on travaille avec les données de l'ordinateur. Cette réception remplace la case "synchronisation automatique au démarrage", supprimée.
+5. **Comptes et synchronisation** :
+   - la synchronisation complète ne reçoit plus les comptes et ne supprime plus aucun compte en ligne
+   - un compte se supprime en ligne d'abord, puis sur l'ordinateur ; sans réseau, la suppression est refusée (le compte serait recopié à sa prochaine connexion)
+   - créer un compte demande Internet quand la synchronisation est configurée : l'identifiant doit être libre en ligne, sans tenir compte des majuscules. À l'envoi, un nouveau compte est ajouté seulement si son identifiant est toujours libre ; sinon il reste en attente et un message demande de le supprimer ou de le recréer sous un autre nom
+6. **Bandeau "Synchroniser les scores"** ([issue #59](https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/59)) dans la saisie des résultats : vert pâle quand tous les scores de l'ordinateur sont envoyés, rouge pâle quand certains attendent. Le bouton reçoit les scores des autres appareils puis envoie ceux de l'ordinateur, sans toucher au reste des données.\
+   Correction : un bénévole peut maintenant envoyer ses scores avec ce bouton. Avant, les scores d'un pilote reçu depuis la base en ligne restaient bloqués jusqu'à une synchronisation complète, réservée à l'administrateur et au responsable de l'épreuve.
+7. **Bandeau "Envoyer les comptes" et état des données** ([issue #60](https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/60)) : la gestion des comptes reçoit le même bandeau, pour les comptes créés ou modifiés sur l'ordinateur. Sous le bouton "Déconnexion" du tableau de bord, un rectangle de couleur, recalculé à chaque arrivée sur le tableau de bord, donne l'état des données (le détail s'affiche au survol) :
+   - vert : rien à envoyer, rien de plus récent en ligne
+   - orange : des scores ou des comptes attendent d'être envoyés
+   - rouge : la base en ligne contient des données plus récentes (se déconnecter puis se reconnecter les charge) ; le rouge l'emporte sur l'orange
+   - gris : comparaison impossible (synchronisation non configurée ou base en ligne injoignable)
+8. **Historique des points enregistré en ligne** ([issue #21](https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/21), [issue #39](https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/39)) : l'écran "Historique des points" (administrateur et comité des pilotes) liste chaque saisie, modification, disqualification ou recalcul du barème, avec l'auteur, l'écart de points et le motif facultatif saisi dans la saisie des résultats. Les lignes sont partagées par tous les appareils, PC et mobile, dans la table `historique_points` en ligne (à créer avec `Base-de-donnees/schema.sql`) :
+   - envoi avec "Synchroniser les scores" et avec la synchronisation complète
+   - réception à la connexion, à l'ouverture de l'écran et avec "Actualiser"
+   - une ligne n'est jamais modifiée ni supprimée, ni sur l'ordinateur, ni en ligne (règles d'accès : lecture et ajout seulement)
+9. **Droits** : le bénévole n'a plus accès à la gestion des pilotes. Le compte `invité` n'apparaît plus dans la gestion des comptes et ne peut pas être supprimé.
+10. **Nettoyage du code** ([issue #61](https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/61)) : suppression des méthodes et réglages devenus inutiles, dont la synchronisation automatique au démarrage.
 
 ## Nouveautés version 1.2
 
@@ -116,18 +149,20 @@ Corrections apportées après les premiers tests, sans modification des fonction
 ---
 
 
-## **Ce que fait cette version (1.2)**
+## **Ce que fait cette version (1.3)**
 
 - **Connexion par rôle** : Administrateur, Responsable de l'épreuve, Bénévole, Comité des pilotes. Le compte créé au premier lancement est `admin` / `admin123`. Changez son mot de passe avant toute utilisation réelle.
+- **Écran de chargement** au démarrage : vérification des comptes de l'ordinateur avec la base en ligne.
 - **Accès invité** : le bouton "Non, je veux uniquement suivre le classement" ouvre les classements en lecture seule, sans identifiant.
+- **Sponsors** sur l'écran de connexion, lus dans le fichier `sponsors.csv`.
 - **Tableau de bord** en trois sections (Préparer la compétition, Pendant la compétition, Administration), qui n'affiche que les écrans autorisés pour le rôle :
 
   | Rôle | Écrans |
   |---|---|
   | Administrateur | Tous |
-  | Responsable de l'épreuve | Tous sauf la gestion des comptes |
-  | Bénévole | Planning (lecture), pilotes, saisie des résultats, classements, suivi des participants |
-  | Comité des pilotes | Planning (lecture), classements |
+  | Responsable de l'épreuve | Tous sauf la gestion des comptes et l'historique des points |
+  | Bénévole | Planning (lecture), saisie des résultats, classements, suivi des participants |
+  | Comité des pilotes | Planning (lecture), classements, historique des points |
 
 - **Gestion des pilotes** : numéro de pilote, catégorie (Pompier ou Open), n° de licence, nom, prénom, département, poids, email, année de naissance, genre. Un nouveau pilote est inscrit automatiquement à toutes les épreuves actives.
 - **Gestion des épreuves, 100 % paramétrable** : la liste donnée par le club (atterrissage de précision, marche & vol, cross, checkpoint...) n'est qu'un **exemple**. Le responsable de l'épreuve crée librement :
@@ -140,12 +175,13 @@ Corrections apportées après les premiers tests, sans modification des fonction
 
   Une épreuve peut être dupliquée.
 - **Planning des journées** : journées, ateliers du matin ou de l'après-midi (tous les champs obligatoires), épreuves dans l'ordre de passage, export PDF d'une journée.
-- **Saisie des résultats** : formulaire généré selon les variables de l'épreuve, avec une case "disqualifié / sécurité" (0 point automatique).
+- **Saisie des résultats** : formulaire généré selon les variables de l'épreuve, avec une case "disqualifié / sécurité" (0 point automatique) et un motif facultatif. Le bandeau "Synchroniser les scores" échange les scores avec la base en ligne.
 - **Classements** : classement général (une colonne par épreuve) et détail par épreuve, filtres Général / Hommes / Femmes et Toutes catégories / Pompiers / Open. Règle du club : un pilote inscrit sans résultat sur une épreuve obtient 0 point.
 - **Suivi des participants** : recherche d'un pilote, total de points, rang, scores épreuve par épreuve.
-- **Gestion des comptes** (administrateur) : créer, activer ou désactiver, changer le mot de passe, supprimer.
-- **Stockage local** : base de données fichier **H2** dans le dossier `data/`. **Aucune connexion internet n'est nécessaire** pour utiliser l'application, ce qui répond à l'exigence du club en cas d'absence de réseau sur le terrain.
-- **Synchronisation en ligne** avec la base Supabase partagée avec la version mobile et la page web du classement.
+- **Historique des points** (administrateur et comité des pilotes) : qui a modifié quels points, quand et pourquoi, partagé entre tous les appareils.
+- **Gestion des comptes** (administrateur) : créer, activer ou désactiver, changer le mot de passe, supprimer, envoyer en ligne avec le bandeau "Envoyer les comptes".
+- **Stockage local** : base de données fichier **H2** dans le dossier `PPS_local` de l'utilisateur. **Aucune connexion internet n'est nécessaire** pour utiliser l'application, ce qui répond à l'exigence du club en cas d'absence de réseau sur le terrain.
+- **Synchronisation en ligne** avec la base Supabase partagée avec la version mobile et la page web du classement. Les tables se créent avec `Base-de-donnees/schema.sql`.
 
 ## Prérequis
 
@@ -163,10 +199,11 @@ cd parapente-pps
 mvn clean javafx:run
 ```
 
-Au premier lancement, un dossier `data/` est créé à côté du point de lancement. Il contient :
+Au premier lancement, le dossier `PPS_local` est créé (Windows : `%APPDATA%\PPS_local`, macOS : `~/Library/Application Support/PPS_local`, Linux : `~/.local/share/PPS_local`). Il contient :
 - `pps_championnat.mv.db` : toute la base de données
 - `categories.properties` : numéros de pilote réservés aux participants open
 - `sync.properties` : configuration de la synchronisation (à ne pas partager publiquement)
+- `sponsors.csv` et le dossier `sponsors/` : à créer vous-même pour afficher des sponsors
 
 Il suffit de conserver ce dossier (ou de le copier sur une clé USB) pour garder toutes les données du championnat.
 
@@ -219,6 +256,7 @@ parapente-pps/
 - `ateliers` : les ateliers d'une journée (créneau, horaires, lieu, responsable)
 - `atelier_epreuves` : les épreuves de chaque atelier et leur ordre de passage
 - `utilisateurs` : comptes de connexion et leur rôle
+- `historique_points` : journal des modifications de points (lecture et ajout seulement)
 
 ## Pistes d'évolution
 

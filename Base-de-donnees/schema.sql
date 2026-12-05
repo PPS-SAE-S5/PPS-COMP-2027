@@ -274,3 +274,36 @@ DROP POLICY IF EXISTS "Enable read access for all users" ON atelier_epreuves;
 CREATE POLICY "Enable read access for all users" ON atelier_epreuves FOR SELECT TO public USING (true);
 DROP POLICY IF EXISTS pps_all_atelier_epreuves ON atelier_epreuves;
 CREATE POLICY pps_all_atelier_epreuves ON atelier_epreuves FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+-- ============================================================
+-- Historique des points (journal partagé par les applications PC et mobile)
+-- Lecture et ajout seulement : aucune règle UPDATE ni DELETE, une ligne ne peut être ni modifiée ni supprimée.
+-- Pas de clé étrangère : une ligne reste lisible après la suppression du pilote ou de l'épreuve.
+-- "uuid" : créé sur l'appareil et une ligne déjà présente est ignorée à l'envoi (ON CONFLICT DO NOTHING).
+-- ============================================================
+CREATE TABLE IF NOT EXISTS historique_points (
+    id              BIGSERIAL PRIMARY KEY,
+    uuid            VARCHAR(36) NOT NULL UNIQUE,
+    date_action     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    auteur          VARCHAR(100),
+    auteur_role     VARCHAR(40),
+    pilote_licence  VARCHAR(50),
+    pilote_nom      VARCHAR(220),
+    epreuve_uuid    VARCHAR(36),
+    epreuve_nom     VARCHAR(150),
+    categorie       VARCHAR(30),
+    type_action     VARCHAR(20) NOT NULL,
+    points_avant    DOUBLE PRECISION,
+    points_apres    DOUBLE PRECISION,
+    motif           VARCHAR(500),
+    valeurs_json    TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_historique_points_date ON historique_points (date_action);
+
+ALTER TABLE historique_points ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS historique_points_lecture ON historique_points;
+CREATE POLICY historique_points_lecture ON historique_points FOR SELECT TO public USING (true);
+DROP POLICY IF EXISTS historique_points_ajout ON historique_points;
+CREATE POLICY historique_points_ajout ON historique_points FOR INSERT TO public WITH CHECK (true);
+GRANT SELECT, INSERT ON historique_points TO anon, authenticated;
+GRANT USAGE, SELECT ON SEQUENCE historique_points_id_seq TO anon, authenticated;

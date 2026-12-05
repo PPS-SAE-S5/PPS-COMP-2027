@@ -8,6 +8,7 @@ public class RapportSync {
     public int inscriptionsRecues, inscriptionsEnvoyees;
     public int resultatsRecus, resultatsEnvoyes;
     public int planningRecu, planningEnvoye, planningSupprime;   // journées + ateliers
+    public int historiqueRecu, historiqueEnvoye;                 // lignes de l'historique des points
     public int pilotesSupprimes, epreuvesSupprimees, inscriptionsSupprimees, resultatsSupprimes;
 
     /** Comptes créés en local et non envoyés : un compte du même identifiant existe déjà en ligne */
@@ -42,10 +43,12 @@ public class RapportSync {
                 "Épreuves (+ variables/barèmes) : %d reçues, %d envoyées%n" +
                 "Inscriptions : %d reçues, %d envoyées%n" +
                 "Planning (journées + ateliers) : %d reçus, %d envoyés%n" +
-                "Résultats : %d reçus, %d envoyés",
+                "Résultats : %d reçus, %d envoyés%n" +
+                "Historique des points : %d lignes reçues, %d envoyées",
                 utilisateursEnvoyes,
                 pilotesRecus, pilotesEnvoyes, epreuvesRecues, epreuvesEnvoyees,
-                inscriptionsRecues, inscriptionsEnvoyees, planningRecu, planningEnvoye, resultatsRecus, resultatsEnvoyes
+                inscriptionsRecues, inscriptionsEnvoyees, planningRecu, planningEnvoye, resultatsRecus, resultatsEnvoyes,
+                historiqueRecu, historiqueEnvoye
         );
     }
 }

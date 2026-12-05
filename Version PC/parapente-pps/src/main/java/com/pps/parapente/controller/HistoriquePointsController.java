@@ -5,9 +5,13 @@ import com.pps.parapente.model.HistoriquePoint;
 import com.pps.parapente.model.Role;
 import com.pps.parapente.model.TypeActionPoints;
 import com.pps.parapente.model.Utilisateur;
+import com.pps.parapente.sync.RapportSync;
+import com.pps.parapente.sync.SyncConfig;
+import com.pps.parapente.sync.SyncService;
 import com.pps.parapente.util.MessageErreurUtil;
 import com.pps.parapente.util.SceneManager;
 import com.pps.parapente.util.SessionManager;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -112,6 +116,33 @@ public class HistoriquePointsController {
         checkMasquerRecalculs.selectedProperty().addListener((obs, a, n) -> appliquerFiltres());
 
         chargerDonnees();
+        recevoirEnLigne();
+    }
+
+    /**
+     * Reçoit en arrière-plan les lignes écrites sur les autres appareils
+     */
+    private void recevoirEnLigne() {
+        SyncConfig config = SyncConfig.charger();
+        if (!config.estConfigure()) return;
+        labelNbLignes.setText("Réception de l'historique en ligne…");
+        Thread tache = new Thread(() -> {
+            String message;
+            try {
+                RapportSync rapport = new SyncService(config).recevoirHistorique();
+                message = rapport.avertissement;
+            } catch (Exception e) {
+                message = "Base en ligne non consultée (" + MessageErreurUtil.traduire(e).trim()
+                        + ") : affichage des lignes de cet ordinateur.";
+            }
+            String avertissement = message;
+            Platform.runLater(() -> {
+                chargerDonnees();
+                if (avertissement != null && !avertissement.isBlank()) afficherErreur(avertissement);
+            });
+        }, "historique-en-ligne");
+        tache.setDaemon(true);
+        tache.start();
     }
 
     private void chargerDonnees() {
@@ -166,6 +197,7 @@ public class HistoriquePointsController {
     @FXML
     private void actualiser() {
         chargerDonnees();
+        recevoirEnLigne();
     }
 
     @FXML

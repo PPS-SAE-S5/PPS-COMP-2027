@@ -85,7 +85,7 @@ public class DashboardController {
         switch (role) {
             case ADMINISTRATEUR -> { /* tout visible par défaut */ }
             case RESPONSABLE_EPREUVE -> masquer(carteUtilisateurs, carteHistorique);
-            case BENEVOLE -> masquer(carteUtilisateurs, carteEpreuves, carteSync, carteHistorique);
+            case BENEVOLE -> masquer(carteUtilisateurs, carteEpreuves, cartePilotes, carteSync, carteHistorique);
             case PILOTE -> masquer(carteUtilisateurs, carteEpreuves, carteSaisie, cartePilotes, cartePlanning, carteSync, carteScoreParticipant, carteHistorique);
             case COMITE_PILOTES -> masquer(carteUtilisateurs, carteEpreuves, carteSaisie, cartePilotes, carteSync, carteScoreParticipant);
         }
