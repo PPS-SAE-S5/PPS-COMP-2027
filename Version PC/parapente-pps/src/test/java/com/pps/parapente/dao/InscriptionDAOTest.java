@@ -1,5 +1,6 @@
 package com.pps.parapente.dao;
 
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -14,26 +15,16 @@ class InscriptionDAOTest extends DaoTestBase {
 
     private final InscriptionDAO dao = new InscriptionDAO();
 
-    @Test
-    void inscrireDeuxFoisNeCreePasDeDoublon() throws SQLException {
-        Pilote p = nouveauPilote("L1", "Dupont");
-        Epreuve e = nouvelleEpreuve("Vitesse");
-
-        dao.inscrire(p.getId(), e.getId());
-        dao.inscrire(p.getId(), e.getId());
-
-        assertEquals(List.of(p.getId()), dao.listerPilotesInscrits(e.getId()));
-    }
-
-    @Test
-    void desinscrireRetireLInscription() throws SQLException {
-        Pilote p = nouveauPilote("L1", "Dupont");
-        Epreuve e = nouvelleEpreuve("Vitesse");
-        dao.inscrire(p.getId(), e.getId());
-
-        dao.desinscrire(p.getId(), e.getId());
-
-        assertTrue(dao.listerPilotesInscrits(e.getId()).isEmpty());
+    /**
+     * Inscrit un pilote à une épreuve directement en base pour préparer un test
+     */
+    private static void inscrire(int piloteId, int epreuveId) throws SQLException {
+        String sql = "MERGE INTO inscriptions_epreuve (pilote_id, epreuve_id) KEY(pilote_id, epreuve_id) VALUES (?, ?)";
+        try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement(sql)) {
+            ps.setInt(1, piloteId);
+            ps.setInt(2, epreuveId);
+            ps.executeUpdate();
+        }
     }
 
     @Test
@@ -41,7 +32,7 @@ class InscriptionDAOTest extends DaoTestBase {
         Pilote a = nouveauPilote("L1", "Dupont");
         Pilote b = nouveauPilote("L2", "Martin");
         Epreuve e = nouvelleEpreuve("Vitesse");
-        dao.inscrire(a.getId(), e.getId()); // déjà inscrit
+        inscrire(a.getId(), e.getId()); // déjà inscrit
 
         dao.inscrireTousLesPilotes(e.getId());
 
@@ -67,7 +58,7 @@ class InscriptionDAOTest extends DaoTestBase {
     void supprimerLePiloteRetireSesInscriptionsOuEstRefuse() throws SQLException {
         Pilote p = nouveauPilote("L1", "Dupont");
         Epreuve e = nouvelleEpreuve("Vitesse");
-        dao.inscrire(p.getId(), e.getId());
+        inscrire(p.getId(), e.getId());
 
         try {
             new PiloteDAO().supprimer(p.getId());
@@ -82,8 +73,8 @@ class InscriptionDAOTest extends DaoTestBase {
         Pilote p = nouveauPilote("L1", "Dupont");
         Epreuve e1 = nouvelleEpreuve("E1");
         Epreuve e2 = nouvelleEpreuve("E2");
-        dao.inscrire(p.getId(), e1.getId());
-        dao.inscrire(p.getId(), e2.getId());
+        inscrire(p.getId(), e1.getId());
+        inscrire(p.getId(), e2.getId());
 
         List<Integer> epreuves = dao.listerEpreuvesDuPilote(p.getId());
 

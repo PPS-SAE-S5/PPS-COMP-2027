@@ -40,14 +40,13 @@ class SyncConfigTest {
     }
 
     @Test
-    @DisplayName("charger sans fichier : configuration vide, non configurée, sync auto désactivée")
+    @DisplayName("charger sans fichier : configuration vide, non configurée")
     void chargerSansFichier() {
         SyncConfig c = SyncConfig.charger();
 
         assertEquals("", c.getUrl());
         assertEquals("", c.getCleAnon());
         assertEquals("", c.getDerniereSync());
-        assertFalse(c.isSyncAuto());
         assertFalse(c.estConfigure());
     }
 
@@ -57,7 +56,6 @@ class SyncConfigTest {
         SyncConfig c = new SyncConfig();
         c.setUrl("https://exemple.supabase.co");
         c.setCleAnon("cle-de-test");
-        c.setSyncAuto(true);
         c.setDerniereSync("04/11/2026 10:01");
 
         c.sauvegarder();
@@ -65,7 +63,6 @@ class SyncConfigTest {
 
         assertEquals("https://exemple.supabase.co", relue.getUrl());
         assertEquals("cle-de-test", relue.getCleAnon());
-        assertTrue(relue.isSyncAuto());
         assertEquals("04/11/2026 10:01", relue.getDerniereSync());
         assertTrue(relue.estConfigure());
     }
@@ -109,7 +106,7 @@ class SyncConfigTest {
         SyncConfig c = SyncConfig.charger();
 
         assertFalse(c.estConfigure());
-        assertFalse(c.isSyncAuto());
+        assertEquals("", c.getDerniereSync());
     }
 
     @Test

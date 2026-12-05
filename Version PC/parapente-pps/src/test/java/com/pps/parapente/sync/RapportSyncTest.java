@@ -35,7 +35,6 @@ class RapportSyncTest {
     @DisplayName("resume : les compteurs reçus / envoyés apparaissent pour chaque type de données")
     void resume_compteurs() {
         RapportSync r = new RapportSync();
-        r.utilisateursRecus = 1;
         r.utilisateursEnvoyes = 2;
         r.pilotesRecus = 3;
         r.pilotesEnvoyes = 4;
@@ -47,15 +46,19 @@ class RapportSyncTest {
         r.planningEnvoye = 10;
         r.resultatsRecus = 11;
         r.resultatsEnvoyes = 12;
+        r.historiqueRecu = 13;
+        r.historiqueEnvoye = 14;
 
         String texte = r.resume();
 
-        assertTrue(texte.contains("Comptes utilisateurs : 1 reçus, 2 envoyés"));
+        // Les comptes ne sont plus reçus par la synchronisation : seulement envoyés
+        assertTrue(texte.contains("Comptes utilisateurs : 2 envoyés"));
         assertTrue(texte.contains("Pilotes : 3 reçus, 4 envoyés"));
         assertTrue(texte.contains("Épreuves (+ variables/barèmes) : 5 reçues, 6 envoyées"));
         assertTrue(texte.contains("Inscriptions : 7 reçues, 8 envoyées"));
         assertTrue(texte.contains("Planning (journées + ateliers) : 9 reçus, 10 envoyés"));
         assertTrue(texte.contains("Résultats : 11 reçus, 12 envoyés"));
+        assertTrue(texte.contains("Historique des points : 13 lignes reçues, 14 envoyées"));
     }
 
     @Test
@@ -75,13 +78,14 @@ class RapportSyncTest {
         r.epreuvesSupprimees = 1;
         r.inscriptionsSupprimees = 3;
         r.resultatsSupprimes = 4;
-        r.utilisateursSupprimes = 5;
         r.planningSupprime = 6;
 
         String texte = r.resume();
 
         assertTrue(texte.contains("Suppressions"));
-        assertTrue(texte.contains("Pilotes : 2, Épreuves : 1, Inscriptions : 3, Résultats : 4, Comptes : 5, Journées/ateliers : 6"));
+        // Aucun compte n'est supprimé par une synchronisation : pas de compteur "Comptes"
+        assertTrue(texte.contains("Pilotes : 2, Épreuves : 1, Inscriptions : 3, Résultats : 4, Journées/ateliers : 6"));
+        assertFalse(texte.contains("Comptes :"));
     }
 
     @Test
