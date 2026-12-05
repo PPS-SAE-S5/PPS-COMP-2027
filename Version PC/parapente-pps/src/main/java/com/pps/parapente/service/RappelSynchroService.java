@@ -156,6 +156,9 @@ public class RappelSynchroService {
             return echec(e);
         }
         String bilan = bilan(rapport);
+        if (rapport != null && rapport.avertissement != null && !rapport.avertissement.isBlank()) {
+            bilan += " /!\\ " + rapport.avertissement;
+        }
         // Comptes créés en local dont l'identifiant existe déjà en ligne = non envoyés
         if (rapport != null && !rapport.comptesEnConflit.isEmpty()) {
             return new Resultat(false, bilan + " " + SyncService.messageConflitComptes(rapport.comptesEnConflit));

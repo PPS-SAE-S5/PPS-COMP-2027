@@ -240,7 +240,7 @@ ALTER TABLE pilotes ALTER COLUMN categorie SET NOT NULL;
 -- Volontairement SANS clé étrangère : l'historique doit survivre à la suppression d'une épreuve,
 -- d'un pilote ou d'un résultat (les autres tables utilisent ON DELETE CASCADE).
 -- Les noms (pilote, épreuve, catégorie) sont donc recopiés au moment de l'action.
--- "uuid" : identifiant stable, pour une future synchronisation Supabase (simple union des lignes).
+-- "uuid" : identifiant stable, clé de la synchronisation Supabase (simple union des lignes).
 -- ============================================================
 CREATE TABLE IF NOT EXISTS historique_points (
     id              INT AUTO_INCREMENT PRIMARY KEY,
@@ -259,4 +259,8 @@ CREATE TABLE IF NOT EXISTS historique_points (
     motif           VARCHAR(500),           -- ex : Descente dangereuse
     valeurs_json    VARCHAR(2000)           -- valeurs saisies après l'action
 );
-CREATE INDEX IF NOT EXISTS ix_historique_points_date ON historique_points(date_action)
+CREATE INDEX IF NOT EXISTS ix_historique_points_date ON historique_points(date_action);
+
+-- Ligne écrite sur cet ordinateur et pas encore envoyée dans la table historique_points en ligne.
+-- Les lignes déjà présentes avant cette colonne sont envoyées à la prochaine synchronisation des scores.
+ALTER TABLE historique_points ADD COLUMN IF NOT EXISTS a_envoyer BOOLEAN DEFAULT TRUE

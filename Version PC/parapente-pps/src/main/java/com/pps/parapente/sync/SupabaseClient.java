@@ -85,6 +85,20 @@ public class SupabaseClient {
         verifier(rep, "suppression dans la table « " + table + " »");
     }
 
+    /**
+     * Insertion de plusieurs lignes
+     */
+    public void insererSansDoublon(String table, JSONArray lignes, String colonneConflit) throws Exception {
+        if (lignes.isEmpty()) return;
+        String requete = url + "/rest/v1/" + table + "?on_conflict=" + URLEncoder.encode(colonneConflit, StandardCharsets.UTF_8);
+        HttpRequest req = requeteBase(requete)
+                .header("Prefer", "resolution=ignore-duplicates,return=minimal")
+                .POST(HttpRequest.BodyPublishers.ofString(lignes.toString(), StandardCharsets.UTF_8))
+                .build();
+        HttpResponse<String> rep = http.send(req, HttpResponse.BodyHandlers.ofString());
+        verifier(rep, "écriture dans la table « " + table + " »");
+    }
+
     /** Insertion simple (sans upsert) d'une ou plusieurs lignes. */
     public void inserer(String table, JSONArray lignes) throws Exception {
         if (lignes.isEmpty()) return;

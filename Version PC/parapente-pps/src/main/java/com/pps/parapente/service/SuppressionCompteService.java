@@ -51,6 +51,9 @@ public class SuppressionCompteService {
 
     public Resultat supprimer(Utilisateur compte) throws SQLException {
         String identifiant = compte.getIdentifiant();
+        if (VerificationComptesService.COMPTE_INVITE.equalsIgnoreCase(identifiant.trim())) {
+            throw new IllegalArgumentException("Le compte invité ne peut pas être supprimé.");
+        }
         Optional<SourceComptesDistants> distante = source.get();
         if (distante.isEmpty()) {
             utilisateurDAO.supprimer(compte.getId());

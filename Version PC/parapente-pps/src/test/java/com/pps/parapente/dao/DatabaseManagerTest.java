@@ -4,7 +4,6 @@ import com.pps.parapente.util.DossierDonnees;
 
 import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
@@ -12,11 +11,11 @@ import org.junit.jupiter.api.Test;
 class DatabaseManagerTest {
 
     @Test
-    void dossierDeDonneesEstLeDossierDeDossierDonnees() {
-        Path dossier = DatabaseManager.getDataDirectory();
+    void dossierDeDonneesEstAbsoluEtNEstPlusData() {
+        // getDataDirectory() a été supprimé donc DatabaseManager utilise directement DossierDonnees
+        Path dossier = DossierDonnees.racine();
 
         assertTrue(dossier.isAbsolute());
-        assertEquals(DossierDonnees.racine(), dossier);
         assertFalse(dossier.getFileName().toString().equals("data"));
     }
 

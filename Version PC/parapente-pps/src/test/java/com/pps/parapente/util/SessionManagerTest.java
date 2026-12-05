@@ -28,7 +28,6 @@ class SessionManagerTest {
     @Test
     @DisplayName("Au départ : personne n'est connecté")
     void etatInitial_nonConnecte() {
-        assertFalse(SessionManager.estConnecte());
         assertNull(SessionManager.getUtilisateurConnecte());
     }
 
@@ -39,7 +38,7 @@ class SessionManagerTest {
 
         SessionManager.connecter(u);
 
-        assertTrue(SessionManager.estConnecte());
+        assertNotNull(SessionManager.getUtilisateurConnecte());
         assertSame(u, SessionManager.getUtilisateurConnecte());
     }
 
@@ -50,7 +49,6 @@ class SessionManagerTest {
 
         SessionManager.deconnecter();
 
-        assertFalse(SessionManager.estConnecte());
         assertNull(SessionManager.getUtilisateurConnecte());
     }
 
@@ -59,7 +57,7 @@ class SessionManagerTest {
     void deconnecter_sansSession() {
         assertDoesNotThrow(SessionManager::deconnecter);
 
-        assertFalse(SessionManager.estConnecte());
+        assertNull(SessionManager.getUtilisateurConnecte());
     }
 
     @Test
@@ -76,13 +74,12 @@ class SessionManagerTest {
     }
 
     @Test
-    @DisplayName("connecter(null) : équivaut à une déconnexion (estConnecte = faux)")
+    @DisplayName("connecter(null) : équivaut à une déconnexion (plus personne de connecté)")
     void connecter_null_equivautADeconnexion() {
         SessionManager.connecter(mock(Utilisateur.class));
 
         SessionManager.connecter(null);
 
-        assertFalse(SessionManager.estConnecte());
         assertNull(SessionManager.getUtilisateurConnecte());
     }
 
@@ -92,13 +89,13 @@ class SessionManagerTest {
         Utilisateur u = mock(Utilisateur.class);
 
         SessionManager.connecter(u);
-        assertTrue(SessionManager.estConnecte());
+        assertNotNull(SessionManager.getUtilisateurConnecte());
 
         SessionManager.deconnecter();
-        assertFalse(SessionManager.estConnecte());
+        assertNull(SessionManager.getUtilisateurConnecte());
 
         SessionManager.connecter(u);
-        assertTrue(SessionManager.estConnecte());
+        assertNotNull(SessionManager.getUtilisateurConnecte());
         assertSame(u, SessionManager.getUtilisateurConnecte());
     }
 }
