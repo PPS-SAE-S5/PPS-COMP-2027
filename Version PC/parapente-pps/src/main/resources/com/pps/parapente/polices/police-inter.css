@@ -1,0 +1,4 @@
+/* Police livrée avec l'application et utilisée quand Segoe UI n'est pas installée (macOS, Linux) */
+.root {
+    -fx-font-family: "Inter";
+}

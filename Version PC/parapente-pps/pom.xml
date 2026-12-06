@@ -15,6 +15,16 @@
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <javafx.version>21.0.2</javafx.version>
+        <!--
+            Système visé par le .jar
+            Pour un autre système depuis n'importe quel ordinateur :
+              mvn clean package -Djavafx.platform=win            (Windows)
+              mvn clean package -Djavafx.platform=mac-aarch64    (Mac Apple Silicon : M1, M2, M3)
+              mvn clean package -Djavafx.platform=mac            (Mac Intel)
+              mvn clean package -Djavafx.platform=linux          (Linux x64)
+            Le nom du .jar se termine par le système : parapente-pps-3.1-SNAPSHOT-win.jar
+        -->
+        <javafx.platform>win</javafx.platform>
     </properties>
 
     <dependencies>
@@ -67,6 +77,7 @@
     </dependencies>
 
     <build>
+        <finalName>${project.artifactId}-${project.version}-${javafx.platform}</finalName>
         <plugins>
             <plugin>
                 <groupId>org.openjfx</groupId>
@@ -142,4 +153,33 @@
             </plugin>
         </plugins>
     </build>
+
+    <!-- Système de la machine qui compile -->
+    <profiles>
+        <profile>
+            <id>javafx-windows</id>
+            <activation><os><family>windows</family></os></activation>
+            <properties><javafx.platform>win</javafx.platform></properties>
+        </profile>
+        <profile>
+            <id>javafx-mac-intel</id>
+            <activation><os><family>mac</family><arch>x86_64</arch></os></activation>
+            <properties><javafx.platform>mac</javafx.platform></properties>
+        </profile>
+        <profile>
+            <id>javafx-mac-apple-silicon</id>
+            <activation><os><family>mac</family><arch>aarch64</arch></os></activation>
+            <properties><javafx.platform>mac-aarch64</javafx.platform></properties>
+        </profile>
+        <profile>
+            <id>javafx-linux</id>
+            <activation><os><name>linux</name><arch>amd64</arch></os></activation>
+            <properties><javafx.platform>linux</javafx.platform></properties>
+        </profile>
+        <profile>
+            <id>javafx-linux-arm</id>
+            <activation><os><name>linux</name><arch>aarch64</arch></os></activation>
+            <properties><javafx.platform>linux-aarch64</javafx.platform></properties>
+        </profile>
+    </profiles>
 </project>
