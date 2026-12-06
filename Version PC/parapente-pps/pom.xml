@@ -18,26 +18,64 @@
         <!--
             Système visé par le .jar
             Pour un autre système depuis n'importe quel ordinateur :
-              mvn clean package -Djavafx.platform=win            (Windows)
-              mvn clean package -Djavafx.platform=mac-aarch64    (Mac Apple Silicon : M1, M2, M3)
-              mvn clean package -Djavafx.platform=mac            (Mac Intel)
-              mvn clean package -Djavafx.platform=linux          (Linux x64)
+              mvn clean package -Dplateforme=win            (Windows)
+              mvn clean package -Dplateforme=mac-aarch64    (Mac Apple Silicon : M1, M2, M3)
+              mvn clean package -Dplateforme=mac            (Mac Intel : avant 2021)
+              mvn clean package -Dplateforme=linux          (Linux x64)
             Le nom du .jar se termine par le système : parapente-pps-3.1-SNAPSHOT-win.jar
         -->
-        <javafx.platform>win</javafx.platform>
+        <plateforme>win</plateforme>
     </properties>
 
     <dependencies>
         <!-- JavaFX -->
         <dependency>
             <groupId>org.openjfx</groupId>
+            <artifactId>javafx-base</artifactId>
+            <version>${javafx.version}</version>
+            <classifier>${plateforme}</classifier>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-graphics</artifactId>
+            <version>${javafx.version}</version>
+            <classifier>${plateforme}</classifier>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
             <version>${javafx.version}</version>
+            <classifier>${plateforme}</classifier>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
             <version>${javafx.version}</version>
+            <classifier>${plateforme}</classifier>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- Base de données locale (fichier, fonctionne sans internet) -->
@@ -77,7 +115,20 @@
     </dependencies>
 
     <build>
-        <finalName>${project.artifactId}-${project.version}-${javafx.platform}</finalName>
+        <finalName>${project.artifactId}-${project.version}-${plateforme}</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- URL et clé Supabase par défaut -->
+            <resource>
+                <directory>${project.basedir}</directory>
+                <includes>
+                    <include>local.properties</include>
+                </includes>
+                <targetPath>com/pps/parapente</targetPath>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.openjfx</groupId>
@@ -113,6 +164,8 @@
                     <argLine>-javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
                     <systemPropertyVariables>
                         <pps.dossier.donnees>${project.build.directory}/donnees-test</pps.dossier.donnees>
+                        <!-- les tests ne doivent pas dépendre de local.properties (clé locale) -->
+                        <pps.sync.sansDefaut>true</pps.sync.sansDefaut>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
@@ -157,29 +210,29 @@
     <!-- Système de la machine qui compile -->
     <profiles>
         <profile>
-            <id>javafx-windows</id>
+            <id>plateforme-windows</id>
             <activation><os><family>windows</family></os></activation>
-            <properties><javafx.platform>win</javafx.platform></properties>
+            <properties><plateforme>win</plateforme></properties>
         </profile>
         <profile>
-            <id>javafx-mac-intel</id>
+            <id>plateforme-mac-intel</id>
             <activation><os><family>mac</family><arch>x86_64</arch></os></activation>
-            <properties><javafx.platform>mac</javafx.platform></properties>
+            <properties><plateforme>mac</plateforme></properties>
         </profile>
         <profile>
-            <id>javafx-mac-apple-silicon</id>
+            <id>plateforme-mac-apple-silicon</id>
             <activation><os><family>mac</family><arch>aarch64</arch></os></activation>
-            <properties><javafx.platform>mac-aarch64</javafx.platform></properties>
+            <properties><plateforme>mac-aarch64</plateforme></properties>
         </profile>
         <profile>
-            <id>javafx-linux</id>
+            <id>plateforme-linux</id>
             <activation><os><name>linux</name><arch>amd64</arch></os></activation>
-            <properties><javafx.platform>linux</javafx.platform></properties>
+            <properties><plateforme>linux</plateforme></properties>
         </profile>
         <profile>
-            <id>javafx-linux-arm</id>
+            <id>plateforme-linux-arm</id>
             <activation><os><name>linux</name><arch>aarch64</arch></os></activation>
-            <properties><javafx.platform>linux-aarch64</javafx.platform></properties>
+            <properties><plateforme>linux-aarch64</plateforme></properties>
         </profile>
     </profiles>
 </project>

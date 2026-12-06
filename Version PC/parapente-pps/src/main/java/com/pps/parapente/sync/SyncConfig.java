@@ -12,12 +12,15 @@ import java.util.Properties;
 
 /**
  * Paramètres de connexion à Supabase, enregistrés dans sync.properties du dossier de données
- * (à côté de la base locale). Volontairement hors du code source : le club peut
- * changer d'URL/clé sans recompiler l'application, et sans mettre la clé dans le dépôt Git.
+ * Le club peut changer d'URL/clé sans recompiler l'application
+ *
  */
 public class SyncConfig {
 
     private static final Path FICHIER = DossierDonnees.fichier("sync.properties");
+    private static final String RESSOURCE_DEFAUT = "/com/pps/parapente/local.properties";
+    /** Propriété système des tests : ignorer les valeurs par défaut livrées dans le .jar */
+    static final String PROPRIETE_SANS_DEFAUT = "pps.sync.sansDefaut";
     public static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private String url = "";
@@ -37,7 +40,22 @@ public class SyncConfig {
                 // Fichier illisible : on repart sur une configuration vide plutôt que de bloquer l'application.
             }
         }
+        if (!config.estConfigure()) appliquerDefauts(config);
         return config;
+    }
+
+    /** Complète l'URL et la clé manquantes avec celles livrées dans le .jar s'il y en a une évidemment */
+    private static void appliquerDefauts(SyncConfig config) {
+        if (Boolean.getBoolean(PROPRIETE_SANS_DEFAUT)) return;
+        try (InputStream in = SyncConfig.class.getResourceAsStream(RESSOURCE_DEFAUT)) {
+            if (in == null) return; // pas de valeurs par défaut dans ce .jar
+            Properties defauts = new Properties();
+            defauts.load(in);
+            if (config.url == null || config.url.isBlank()) config.url = defauts.getProperty("supabase.url", "").trim();
+            if (config.cleAnon == null || config.cleAnon.isBlank()) config.cleAnon = defauts.getProperty("supabase.anonKey", "").trim();
+        } catch (IOException ignorée) {
+            // valeurs par défaut illisibles
+        }
     }
 
     public void sauvegarder() {
