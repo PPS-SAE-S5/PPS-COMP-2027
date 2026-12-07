@@ -93,8 +93,13 @@ CREATE TABLE IF NOT EXISTS resultats (
 );
 
 -- Compte administrateur par défaut créé au premier lancement (identifiant: admin / mdp: admin123)
-MERGE INTO utilisateurs (id, identifiant, mot_de_passe, role, actif) KEY(id)
-VALUES (1, 'admin', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'ADMINISTRATEUR', TRUE);
+-- Créé seulement s'il n'existe pas : son mot de passe n'est plus remis à admin123 à chaque lancement.
+-- Pas d'id imposé : avec H2 2.x, un id inséré à la main ne fait pas avancer le compteur AUTO_INCREMENT,
+-- et le compte suivant (invité) recevait aussi l'id 1 : l'application plantait sur une base neuve.
+-- 07/12/2026 IMPORTANT : RETIRER LA CREATION DU COMPTE ADMIN QUAND ON AURA LA RELEASE FINALE
+INSERT INTO utilisateurs (identifiant, mot_de_passe, role, actif)
+SELECT 'admin', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'ADMINISTRATEUR', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM utilisateurs WHERE LOWER(identifiant) = 'admin');
 
 -- Compte invité par défaut (identifiant: invité / mdp: invitationPPS), utilisé par le bouton "Non, je veux uniquement suivre le classement"
 MERGE INTO utilisateurs (identifiant, mot_de_passe, role, actif) KEY(identifiant)
