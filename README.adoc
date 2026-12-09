@@ -14,8 +14,8 @@ Le projet consiste à développer une solution qui facilite l'organisation d'une
 Elle permet de paramétrer les calculs associés (scores, classements, etc.) et fournit des informations en quasi temps réel aux participants comme aux organisateurs. 
 Cette solution se compose de trois parties :
 
-* une application PC pour les organisateurs,
-* une application mobile pour la saisie sur le terrain,
+* une application PC (Windows, MAC, Linux) pour les organisateurs,
+* une application mobile (Android) pour la saisie sur le terrain,
 * un site web pour consulter les classements.
 
 La plateforme permet :
@@ -42,15 +42,18 @@ Nous sommes quatre étudiants en BUT3 Informatique à l'IUT de Blagnac :
 
 _Lien vers le site_ : https://pps-classement.vercel.app/[PPS-Classement]
 
-=== 2.2 Pour accéder à l'application sur PC
+=== 2.2 Pour accéder à l'application sur ordinateur
 
 _Lien vers la release_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/tag/v3.1[PPS-COMP v3.1] +
-_Lien direct vers l'application_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/download/v3.1/parapente-pps-3.1-SNAPSHOT.jar[PPS-COMP PC 3.1]
+_Lien direct vers l'application Windows_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/download/v3.1/parapente-pps-3.1.2-win.jar[PPS-COMP Windows 3.1.2] +
+_Lien direct vers l'application Mac (Intel pre2021)_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/download/v3.1/parapente-pps-3.1.3-macIntel.jar[PPS-COMP MacIntel 3.1.3] +
+_Lien direct vers l'application Mac (aarch M1,M2+)_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/download/v3.1/parapente-pps-3.1.3-mac-aarch64.jar[PPS-COMP MacAarch 3.1.3] +
+_Lien direct vers l'application Linux_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/download/v3.1/parapente-pps-3.1.2-linux.jar[PPS-COMP Linux 3.1.2]
 
 === 2.3 Pour accéder à l'application sur mobile
 
 _Lien vers la release_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/tag/v3.1[PPS-COMP v3.1] +
-_Lien direct vers l'application_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/download/v3.1/PPS-COMP-3.1.apk[PPS-COMP Mobile 3.1] 
+_Lien direct vers l'application_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases/download/v3.1/PPS-COMP-3.1.1.apk[PPS-COMP Android 3.1.1] 
 
 == 3. Gestion de projet & Qualité
 
@@ -413,11 +416,11 @@ _Lien direct vers l'application_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/r
 
 | https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/48[Fix 04]
 | Import des pilotes depuis un fichier Excel
-| ToDo
+| Done
 
 | https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/49[Fix 05]
 | Export des classements en Excel
-| ToDo
+| Done
 
 | https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/50[Fix 06]
 | Export PDF des journées
@@ -465,11 +468,19 @@ _Lien direct vers l'application_ : https://github.com/PPS-SAE-S5/PPS-COMP-2027/r
 
 | https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/62[Fix 17]
 | Nettoyer le code de la version mobile
-| ToDo
+| En cours
 
 | https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/63[Fix 18]
 | Améliorer les commentaires et la Javadoc
-| ToDo
+| En cours
+
+| https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/64[Fix 19]
+| Configurer les polices textuelles pour MAC/ Linux
+| Done
+
+| https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/65[Fix 20]
+| le .jar dans la release ne fonctionne pas sur les différents OS
+| Done
 
 |===
 
