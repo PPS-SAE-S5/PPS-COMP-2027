@@ -1,23 +1,16 @@
 package com.pps.parapente.dao;
 
-import com.pps.parapente.model.Epreuve;
-import com.pps.parapente.model.HistoriquePoint;
-import com.pps.parapente.model.Pilote;
-import com.pps.parapente.model.Resultat;
-import com.pps.parapente.model.Role;
-import com.pps.parapente.model.TypeActionPoints;
-import com.pps.parapente.model.Utilisateur;
-import com.pps.parapente.util.SessionManager;
-import org.json.JSONObject;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 
+import org.json.JSONObject;
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.pps.parapente.model.*;
+import com.pps.parapente.util.SessionManager;
 
 /**
  * Tests de HistoriqueDAO sur une base H2 en mémoire (voir DaoTestBase).

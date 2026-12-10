@@ -1,17 +1,15 @@
 package com.pps.parapente.sync;
 
-import com.pps.parapente.util.DossierDonnees;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.pps.parapente.util.DossierDonnees;
 
 /**
  * SyncConfig lit et écrit sync.properties dans le dossier de données

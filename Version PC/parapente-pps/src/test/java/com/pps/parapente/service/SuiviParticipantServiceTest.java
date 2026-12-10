@@ -1,24 +1,19 @@
 package com.pps.parapente.service;
 
-import com.pps.parapente.dao.EpreuveDAO;
-import com.pps.parapente.dao.InscriptionDAO;
-import com.pps.parapente.dao.PiloteDAO;
-import com.pps.parapente.dao.ResultatDAO;
-import com.pps.parapente.model.*;
-import com.pps.parapente.model.SuiviParticipant.LigneSuivi;
-import com.pps.parapente.model.SuiviParticipant.Statut;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.mockito.MockedConstruction;
-
 import java.sql.SQLException;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyInt;
+import org.mockito.MockedConstruction;
 import static org.mockito.Mockito.*;
+
+import com.pps.parapente.dao.*;
+import com.pps.parapente.model.*;
+import com.pps.parapente.model.SuiviParticipant.LigneSuivi;
+import com.pps.parapente.model.SuiviParticipant.Statut;
 
 /**
  * Tests unitaires de SuiviParticipantService.

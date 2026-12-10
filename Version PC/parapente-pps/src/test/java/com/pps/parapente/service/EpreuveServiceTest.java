@@ -1,27 +1,20 @@
 package com.pps.parapente.service;
 
-import com.pps.parapente.dao.EpreuveDAO;
-import com.pps.parapente.dao.InscriptionDAO;
-import com.pps.parapente.model.BaremePoint;
-import com.pps.parapente.model.Epreuve;
-import com.pps.parapente.model.EpreuveParametre;
-import com.pps.parapente.model.ModeCalcul;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.mockito.MockedConstruction;
-
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+import org.mockito.ArgumentCaptor;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import org.mockito.MockedConstruction;
 import static org.mockito.Mockito.*;
+
+import com.pps.parapente.dao.EpreuveDAO;
+import com.pps.parapente.dao.InscriptionDAO;
+import com.pps.parapente.model.*;
 
 /**
  * Tests unitaires de EpreuveService.

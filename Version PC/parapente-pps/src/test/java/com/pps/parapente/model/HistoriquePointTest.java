@@ -1,11 +1,7 @@
 package com.pps.parapente.model;
 
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.*;
 
 /** Tests de HistoriquePoint : écart de points, formatage et phrase lisible du journal. */
 class HistoriquePointTest {

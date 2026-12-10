@@ -1,28 +1,23 @@
 package com.pps.parapente.service;
 
-import com.pps.parapente.model.Atelier;
-import com.pps.parapente.model.Creneau;
-import com.pps.parapente.model.Epreuve;
-import com.pps.parapente.model.Journee;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+
+import com.pps.parapente.model.*;
 
 /**
  * Tests unitaires de ExportPdfService.

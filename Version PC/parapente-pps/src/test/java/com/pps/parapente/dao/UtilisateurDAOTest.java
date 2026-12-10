@@ -3,15 +3,10 @@ package com.pps.parapente.dao;
 import java.sql.SQLException;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
-import com.pps.parapente.model.Pilote;
-import com.pps.parapente.model.Role;
-import com.pps.parapente.model.Utilisateur;
+import com.pps.parapente.model.*;
 
 class UtilisateurDAOTest extends DaoTestBase {
 

@@ -1,12 +1,12 @@
 package com.pps.parapente.dao;
 
-import com.pps.parapente.util.DossierDonnees;
-
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+
+import com.pps.parapente.util.DossierDonnees;
 
 class DatabaseManagerTest {
 

@@ -1,13 +1,11 @@
 package com.pps.parapente.util;
 
-import com.pps.parapente.model.Utilisateur;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+
+import com.pps.parapente.model.Utilisateur;
 
 /**
  * Tests unitaires de SessionManager.
