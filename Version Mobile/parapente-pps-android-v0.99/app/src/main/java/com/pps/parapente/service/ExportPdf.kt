@@ -173,7 +173,7 @@ object ExportPdf {
             val cadre = RectF(MARGE, y, LARGEUR - MARGE, y + hauteur)
             c.drawRoundRect(cadre, 6f, 6f, fond(Color.WHITE))
             c.drawRoundRect(cadre, 6f, 6f, trait(BORDURE))
-            var ly = y + PAD + 11f
+            var ly = y + PAD + 20f
             c.drawText(couper(a.nom, titre, largeurTexte), MARGE + PAD, ly, titre)
             ly += 5f
             lignesInfos.forEach { ly += 13f; c.drawText(it, MARGE + PAD, ly, info) }
