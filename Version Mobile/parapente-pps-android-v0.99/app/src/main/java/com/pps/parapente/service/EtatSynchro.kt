@@ -12,20 +12,7 @@ import java.util.Date
 import java.util.Locale
 
 
- maintenantTexte()
-        return null
-    }
-}
 
-/**
- * Bandeau de synchronisation rapide, partagé par la saisie des résultats (scores) et la gestion des comptes.
- * Vert pâle : rien à envoyer. Rouge pâle : au moins un élément n'a pas encore été envoyé.
- */
-class RappelSynchro private constructor(
-    private val libelles: Libelles,
-    private val config: SyncConfig,
-    private val compteur: suspend () -> Int,
-    private val synchronisation: suspend () -> RapportSync
 ) {
     class Bandeau(val aEnvoyer: Boolean, val configure: Boolean, val message: String)
 
