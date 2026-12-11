@@ -101,6 +101,19 @@ fun SaisieScreen(repo: Repository, db: AppDatabase, config: SyncConfig, utilisat
         }
     }
 
+         val ep = epreuve
+            if (ep != null) {
+                SousTitre("Saisie de la performance")
+                CarteBloc {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (ep.parametres.isEmpty()) Text("Aucune variable définie pour cette épreuve.", color = Gris)
+                        ep.parametres.forEach { param ->
+                            val libelle = param.label + (param.unite?.let { " ($it)" } ?: "")
+                            Champ(
+                                libelle, champs[param.nomVariable] ?: "",
+                                { champs[param.nomVariable] = it }, numerique = true
+                            )
+
     fun enregistrer() {
         erreur = null; info = null
         val ep = epreuve
