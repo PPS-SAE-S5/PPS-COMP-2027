@@ -16,12 +16,7 @@ data class RapportSync(
     /** Message d'alerte non bloquant (ex: tables du planning absentes en ligne). Null si tout s'est bien passé. */
     var avertissement: String? = null
 ) {
-    fun ajouterAvertissement(message: String) {
-        avertissement = if (avertissement.isNullOrBlank()) message else "$avertissement\n$message"
-    }
-
-    fun resume(): String {
-        val total = pilotesSupprimes + epreuvesSupprimees + inscriptionsSupprimees + resultatsSupprimes + planningSupprime
+    fun ajouterAvertissement(message: String) tsSupprimes + planningSupprime
         var texte = resumeBase()
         if (total > 0) {
             texte += "\n\nSuppressions (pour rendre les deux bases identiques) :\n" +
