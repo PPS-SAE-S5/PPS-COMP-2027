@@ -76,18 +76,7 @@ fun PpsApp(repo: Repository, db: AppDatabase, syncConfig: SyncConfig) {
         demarrageTermine = true
     }
 
-    if (!demarrageTermine) {
-        ChargementScreen(etapeDemarrage)
-        return
-    }
-
-            ecran = when (ecran) {
-                is Ecran.PiloteForm -> Ecran.Pilotes
-                is Ecran.EpreuveForm -> Ecran.Epreuves
-                is Ecran.AtelierForm -> Ecran.Planning
-                else -> Ecran.Dashboard
-            }
-        }
+   
     }
 
     // Après connexion : le pilote arrive directement sur le classement, les autres rôles sur le tableau de bord
