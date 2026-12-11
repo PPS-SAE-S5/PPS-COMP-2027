@@ -2,7 +2,6 @@ package com.pps.parapente.util;
 
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.*;
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 import com.pps.parapente.model.Utilisateur;
