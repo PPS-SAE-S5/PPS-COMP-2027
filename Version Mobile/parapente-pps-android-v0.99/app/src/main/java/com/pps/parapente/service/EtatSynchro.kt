@@ -12,24 +12,7 @@ import java.util.Date
 import java.util.Locale
 
 
-/**
- * Chargement des données de la base en ligne juste après une connexion réussie (invité compris) :
- * réception seule, comptes exclus. Un échec ne bloque pas : on travaille avec les données du téléphone.
- */
-class ChargementDonnees(private val db: AppDatabase, private val config: SyncConfig) {
-
-    /** Message à afficher en cas d'échec, null si les données ont été chargées ou si rien n'est configuré. */
-    suspend fun charger(): String? {
-        if (!config.estConfigure()) return null
-        try {
-            SyncService(db, config).recevoirNouveautes()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return "Les données n'ont pas pu être récupérées depuis la base en ligne (${raison(e)}). " +
-                "Vous travaillez avec les données de cet appareil, elles seront rechargées à la prochaine connexion."
-        }
-        config.derniereSync = maintenantTexte()
+ maintenantTexte()
         return null
     }
 }
