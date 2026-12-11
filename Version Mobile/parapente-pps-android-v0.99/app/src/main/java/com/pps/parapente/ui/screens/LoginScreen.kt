@@ -177,8 +177,7 @@ fun LoginScreen(
                     }
                 }
             }
-            if (enCours == null) BoutonSecondaire("Non, je veux uniquement suivre le classement") { invite() }
-            ZoneSponsors(sponsors)
+         
         }
     }
 }
