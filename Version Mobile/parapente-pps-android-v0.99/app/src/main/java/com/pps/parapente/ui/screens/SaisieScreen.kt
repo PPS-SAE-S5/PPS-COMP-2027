@@ -148,8 +148,7 @@ fun SaisieScreen(repo: Repository, db: AppDatabase, config: SyncConfig, utilisat
                     }
                 }
             )
-            Deroulant("Épreuve", epreuves, epreuve, { it.epreuve.nom }, { choisirEpreuve(it) })
-            Deroulant("Pilote", pilotes, pilote, { it.libelle() }, { choisirPilote(it) })
+            
 
             val ep = epreuve
             if (ep != null) {
