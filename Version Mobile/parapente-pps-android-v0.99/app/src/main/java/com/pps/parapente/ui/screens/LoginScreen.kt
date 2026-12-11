@@ -56,6 +56,26 @@ import kotlinx.coroutines.withContext
 
 
 
+@Composable
+fun ChargementScreen(etape: String) {
+    Box(Modifier.fillMaxSize().background(Fond), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Image(painterResource(R.drawable.logo), contentDescription = null, modifier = Modifier.size(110.dp))
+            Text(
+                "Championnat de France Pompiers de Parapente",
+                fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Bleu, textAlign = TextAlign.Center
+            )
+            CircularProgressIndicator(color = Orange)
+            Text(etape, color = Gris, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+
 /**
  * Connexion. Après une connexion réussie (invité compris), les données de la base en ligne sont chargées
  * (réception seule) ; un échec n'empêche pas d'entrer et son message est transmis à [onConnecte].
