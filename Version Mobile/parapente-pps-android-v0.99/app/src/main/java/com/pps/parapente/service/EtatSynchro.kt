@@ -11,8 +11,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** "04/12/2026 14:05" */
-internal fun maintenantTexte(): String = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE).format(Date())
 
 /**
  * Chargement des données de la base en ligne juste après une connexion réussie (invité compris) :
