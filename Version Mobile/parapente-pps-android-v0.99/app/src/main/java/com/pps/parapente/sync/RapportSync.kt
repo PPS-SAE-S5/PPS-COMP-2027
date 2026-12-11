@@ -30,8 +30,7 @@ data class RapportSync(
                 "Journées/ateliers : $planningSupprime"
         }
         if (!avertissement.isNullOrBlank()) texte += "\n\n⚠ $avertissement"
-        return texte
-    }
+   
 
     private fun resumeBase(): String = """
         Comptes utilisateurs : $utilisateursEnvoyes envoyés
