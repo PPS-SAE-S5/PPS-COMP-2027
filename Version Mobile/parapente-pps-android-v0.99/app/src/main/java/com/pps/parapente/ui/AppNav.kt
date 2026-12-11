@@ -106,14 +106,7 @@ fun PpsApp(repo: Repository, db: AppDatabase, syncConfig: SyncConfig) {
 
     val versDashboard = { ecran = Ecran.Dashboard }
     val deconnexion = { repo.session = null; utilisateur = null; ecran = Ecran.Login }
-
-    when (val courant = ecran) {
-        Ecran.Login -> LoginScreen(repo, db, syncConfig, messageDemarrage) { connecte, alerte -> apresConnexion(connecte, alerte) }
-        Ecran.Dashboard -> DashboardScreen(
-            utilisateur = u,
-            etatDonnees = EtatDonnees(repo, db, syncConfig),
-            aller = { ecran = it },
-            deconnexion = deconnexion
+n = deconnexion
         )
         Ecran.Pilotes -> PilotesScreen(repo, onBack = versDashboard, onOuvrir = { ecran = Ecran.PiloteForm(it) })
         is Ecran.PiloteForm -> PiloteFormScreen(repo, courant.pilote, onTermine = { ecran = Ecran.Pilotes })
