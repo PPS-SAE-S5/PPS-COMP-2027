@@ -127,8 +127,9 @@ fun SuiviScreen(repo: Repository, onBack: () -> Unit) {
 }
 
 @Composable
-private fun DetailSuivi(s: SuiviParticipant) {
-    val p = s.pilote
+
+
+
     Text(p.nomComplet, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Bleu)
     val infos = listOfNotNull(
         p.numeroLicence.takeIf { it.isNotBlank() }?.let { "Licence n°$it" },
