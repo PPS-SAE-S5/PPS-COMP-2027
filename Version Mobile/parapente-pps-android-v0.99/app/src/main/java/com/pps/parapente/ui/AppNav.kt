@@ -93,16 +93,7 @@ fun PpsApp(repo: Repository, db: AppDatabase, syncConfig: SyncConfig) {
         return
     }
 
-    val versDashboard = { ecran = Ecran.Dashboard }
-    val deconnexion = { repo.session = null; utilisateur = null; ecran = Ecran.Login }
-n = deconnexion
-        )
-        Ecran.Pilotes -> PilotesScreen(repo, onBack = versDashboard, onOuvrir = { ecran = Ecran.PiloteForm(it) })
-        is Ecran.PiloteForm -> PiloteFormScreen(repo, courant.pilote, onTermine = { ecran = Ecran.Pilotes })
-        Ecran.Epreuves -> EpreuvesScreen(repo, onBack = versDashboard, onOuvrir = { ecran = Ecran.EpreuveForm(it) })
-        is Ecran.EpreuveForm -> EpreuveFormScreen(repo, courant.epreuve, onTermine = { ecran = Ecran.Epreuves })
-        Ecran.Saisie -> SaisieScreen(repo, db, syncConfig, u, onBack = versDashboard)
-        Ecran.Classement -> ClassementScreen(
+
             repo,
             onBack = if (u.role == Role.PILOTE.name) deconnexion else versDashboard
         )
