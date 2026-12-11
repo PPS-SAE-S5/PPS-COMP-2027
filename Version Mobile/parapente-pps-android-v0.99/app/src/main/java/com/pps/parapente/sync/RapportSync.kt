@@ -13,12 +13,6 @@ data class RapportSync(
     var historiqueRecu: Int = 0, var historiqueEnvoye: Int = 0, // 
         var texte = resumeBase()
         if (total > 0) {
-            texte += "\n\nSuppressions (pour rendre les deux bases identiques) :\n" +
-                "Pilotes : $pilotesSupprimes, Épreuves : $epreuvesSupprimees, " +
-                "Inscriptions : $inscriptionsSupprimees, Résultats : $resultatsSupprimes, " +
-
-
-    private fun resumeBase(): String = """
         Comptes utilisateurs : $utilisateursEnvoyes envoyés
         Pilotes : $pilotesRecus reçus, $pilotesEnvoyes envoyés
         Épreuves (+ variables/barèmes) : $epreuvesRecues reçues, $epreuvesEnvoyees envoyées
