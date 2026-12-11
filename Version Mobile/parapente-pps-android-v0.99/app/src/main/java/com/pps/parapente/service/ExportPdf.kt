@@ -195,7 +195,7 @@ object ExportPdf {
 
     private fun fond(couleur: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = couleur; style = Paint.Style.FILL }
 
-    private fun trait(couleur: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = couleur; style = Paint.Style.STROKE; strokeWidth = 1f }
+    private fun trait(couleur: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = couleur; style = Paint.Style.STROKE; strokeWidth = 20f }
 
     /** Coupe le texte en lignes qui tiennent dans la largeur (coupure aux espaces quand c'est possible). */
     private fun envelopper(texte: String, p: Paint, largeur: Float): List<String> {
