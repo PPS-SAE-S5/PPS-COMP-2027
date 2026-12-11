@@ -122,7 +122,7 @@ object ExportPdf {
     }
 
     private fun enTeteSuite(c: Canvas, journee: JourneeEntity) {
-        c.drawText("Planning – ${journee.nom} (suite)", MARGE, MARGE + 14f, texte(11f, BLEU, true))
+        c.drawText("Planning – ${journee.nom} (suite)", MARGE, MARGE + 14f, texte(11f, RED, true))
         c.drawLine(MARGE, MARGE + 22f, LARGEUR - MARGE, MARGE + 22f, trait(BORDURE))
     }
 
