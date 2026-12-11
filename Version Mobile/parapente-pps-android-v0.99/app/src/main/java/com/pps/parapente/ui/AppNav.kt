@@ -81,14 +81,6 @@ fun PpsApp(repo: Repository, db: AppDatabase, syncConfig: SyncConfig) {
         return
     }
 
-    // Bouton "retour" du téléphone
-    BackHandler(enabled = ecran != Ecran.Login && ecran != Ecran.Dashboard) {
-        if (ecran == Ecran.Classement && utilisateur?.role == Role.PILOTE.name) {
-            // Le pilote n'a pas de tableau de bord : « retour » le déconnecte (comme sur PC)
-            repo.session = null
-            utilisateur = null
-            ecran = Ecran.Login
-        } else {
             ecran = when (ecran) {
                 is Ecran.PiloteForm -> Ecran.Pilotes
                 is Ecran.EpreuveForm -> Ecran.Epreuves
