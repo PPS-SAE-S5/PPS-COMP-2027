@@ -68,8 +68,7 @@ fun DashboardScreen(
                 add(Entree("Gestion des comptes", "Créer les comptes (responsables, bénévoles...)", Ecran.Utilisateurs))
             if (role == Role.ADMINISTRATEUR || role == Role.COMITE_PILOTES)
                 add(Entree("Historique des points", "Qui a modifié quels points, quand et pourquoi (lecture seule)", Ecran.Historique))
-            if (gestionnaire)
-                add(Entree("Synchronisation en ligne", "Envoyer/recevoir les données avec Supabase quand internet est disponible", Ecran.Sync))
+      
         })
     ).filter { it.entrees.isNotEmpty() } // une section sans carte visible n'est pas affichée
 
