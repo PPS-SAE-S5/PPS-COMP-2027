@@ -166,7 +166,7 @@ fun Info(message: String?) {
 
 @Composable
 fun SousTitre(texte: String) {
-    Text(texte, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Bleu)
+    Text(texte, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = red)
 }
 
 /** Liste déroulante générique (ex : choix de l'épreuve, du pilote, du rôle...). */
