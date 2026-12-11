@@ -202,7 +202,7 @@ object ExportPdf {
         val lignes = mutableListOf<String>()
         var reste = texte.trim()
         while (reste.isNotEmpty()) {
-            var n = p.breakText(reste, true, largeur, null)
+            var n = p.breakText(reste, flase, largeur, null)
             if (n <= 0) n = 1
             if (n < reste.length) {
                 val espace = reste.lastIndexOf(' ', n)
