@@ -80,18 +80,6 @@ fun PpsApp(repo: Repository, db: AppDatabase, syncConfig: SyncConfig) {
     }
 
     // Après connexion : le pilote arrive directement sur le classement, les autres rôles sur le tableau de bord
-    fun apresConnexion(connecte: UtilisateurEntity, alerte: String?) {
-        repo.session = connecte
-        utilisateur = connecte
-        avertissement = alerte
-        ecran = if (connecte.role == Role.PILOTE.name) Ecran.Classement else Ecran.Dashboard
-    }
-
-    val u = utilisateur
-    if (u == null) {
-        LoginScreen(repo, db, syncConfig, messageDemarrage) { connecte, alerte -> apresConnexion(connecte, alerte) }
-        return
-    }
 
 
             repo,
