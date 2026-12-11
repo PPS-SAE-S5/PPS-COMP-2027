@@ -109,13 +109,13 @@ public class PlanningService {
      */
     public static List<String> erreursHoraires(String heureDebut, String heureFin) {
         List<String> erreurs = new ArrayList<>();
-        boolean debutOk = heureValide(heureDebut);
+               boolean debutOk = heureValide(heureDebut);
         boolean finOk = heureValide(heureFin);
         if (!debutOk) {
-            erreurs.add("L'heure de début « " + heureDebut.trim() + " » n'est pas au format HH:mm (ex : 08:00).");
+            erreurs.add("L'heure de début « " + (heureDebut == null ? "" : heureDebut.trim()) + " » n'est pas au format HH:mm (ex : 08:00).");
         }
         if (!finOk) {
-            erreurs.add("L'heure de fin « " + heureFin.trim() + " » n'est pas au format HH:mm (ex : 10:30).");
+            erreurs.add("L'heure de fin « " + (heureFin == null ? "" : heureFin.trim()) + " » n'est pas au format HH:mm (ex : 10:30).");
         }
         if (debutOk && finOk && heureFin.trim().compareTo(heureDebut.trim()) <= 0) {
             erreurs.add(MESSAGE_ORDRE_HORAIRES);

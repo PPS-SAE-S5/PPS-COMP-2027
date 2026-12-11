@@ -161,8 +161,6 @@ class PlanningServiceTest {
     }
 
     @Test
-    @Disabled("Bug connu : erreursHoraires(null, ...) ou (..., null) lève une NullPointerException "
-            + "(heureDebut.trim() dans le message d'erreur). À réactiver une fois corrigé.")
     @DisplayName("erreursHoraires : valeur null => erreur de format, sans exception")
     void erreursHoraires_nullNeLevePasDException() {
         List<String> erreurs = assertDoesNotThrow(() -> PlanningService.erreursHoraires(null, "10:30"));

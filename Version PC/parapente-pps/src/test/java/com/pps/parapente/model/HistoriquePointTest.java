@@ -53,7 +53,6 @@ class HistoriquePointTest {
     }
 
     @Test
-    @Disabled("Bug connu : 100.001 donne « 100, » (virgule orpheline) car « 100,00 » perd ses zéros mais pas la virgule")
     @DisplayName("formaterPoints : valeur proche d'un entier")
     void formaterPoints_procheDUnEntier() {
         assertEquals("100", HistoriquePoint.formaterPoints(100.001));

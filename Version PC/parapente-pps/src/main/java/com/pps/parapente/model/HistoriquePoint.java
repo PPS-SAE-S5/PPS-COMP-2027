@@ -77,7 +77,7 @@ public class HistoriquePoint {
     /** 700.0 -> "700", 12.5 -> "12,5" */
     public static String formaterPoints(double points) {
         if (points == Math.rint(points)) return String.valueOf((long) points);
-        return String.format(Locale.FRANCE, "%.2f", points).replaceAll("0+$", "");
+        return String.format(Locale.FRANCE, "%.2f", points).replaceAll("0+$", "").replaceAll(",$", ""); 
     }
 
     public int getId() { return id; }
