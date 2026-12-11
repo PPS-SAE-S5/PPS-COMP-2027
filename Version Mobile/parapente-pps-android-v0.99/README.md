@@ -120,7 +120,8 @@ app/src/main/java/com/pps/parapente/
 
 app/src/main/assets/sponsors/   Liste des sponsors et logos livrés avec l'application
 ```
-supprimer la message
+supprimer la message de afficher si les donne sont en retard
+
 
 ## Différences avec la version PC
 
