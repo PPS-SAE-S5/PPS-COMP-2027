@@ -165,9 +165,7 @@ fun SaisieScreen(repo: Repository, db: AppDatabase, config: SyncConfig, utilisat
 
        
                         }
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = disqualifie, onCheckedChange = { disqualifie = it })
-                            Text("Disqualifié / problème de sécurité (0 point automatique)", fontSize = 13.sp)
+                   
                         }
                         Champ("Motif (facultatif, gardé dans l'historique)", motif, { motif = it })
                         Erreur(erreur)
