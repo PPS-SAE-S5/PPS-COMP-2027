@@ -102,7 +102,7 @@ object ExportPdf {
 
     // ---------------------------------------------------------------- en-têtes et pied de page
 
-    private fun enTete(c: Canvas, journee: JourneeEntity, ateliers: List<AtelierComplet>, logo: Bitmap?) {
+ {
         val h = 92f
         c.drawRoundRect(RectF(MARGE, MARGE, LARGEUR - MARGE, MARGE + h), 8f, 8f, fond(BLEU))
         var x = MARGE + PAD
