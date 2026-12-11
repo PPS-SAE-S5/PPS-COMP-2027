@@ -176,7 +176,7 @@ fun SaisieScreen(repo: Repository, db: AppDatabase, config: SyncConfig, utilisat
                     }
                 }
 
-                SousTitre("Résultats déjà saisis pour cette épreuve")
+                
                 if (resultats.isEmpty()) Text("Aucun résultat saisi pour le moment.", color = Gris)
                 resultats.forEachIndexed { index, r ->
                     CarteBloc {
