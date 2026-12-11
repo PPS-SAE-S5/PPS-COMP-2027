@@ -27,10 +27,7 @@ data class RapportSync(
             texte += "\n\nSuppressions (pour rendre les deux bases identiques) :\n" +
                 "Pilotes : $pilotesSupprimes, Épreuves : $epreuvesSupprimees, " +
                 "Inscriptions : $inscriptionsSupprimees, Résultats : $resultatsSupprimes, " +
-                "Journées/ateliers : $planningSupprime"
-        }
-        if (!avertissement.isNullOrBlank()) texte += "\n\n⚠ $avertissement"
-   
+
 
     private fun resumeBase(): String = """
         Comptes utilisateurs : $utilisateursEnvoyes envoyés
