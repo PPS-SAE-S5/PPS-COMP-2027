@@ -10,13 +10,7 @@ data class RapportSync(
     var pilotesSupprimes: Int = 0, var epreuvesSupprimees: Int = 0,
     var inscriptionsSupprimees: Int = 0, var resultatsSupprimes: Int = 0,
     var planningRecu: Int = 0, var planningEnvoye: Int = 0, var planningSupprime: Int = 0, // journées + ateliers
-    var historiqueRecu: Int = 0, var historiqueEnvoye: Int = 0, // lignes de l'historique des points
-    /** Comptes créés ici et non envoyés : l'identifiant existe déjà en ligne. */
-    val comptesEnConflit: MutableList<String> = mutableListOf(),
-    /** Message d'alerte non bloquant (ex: tables du planning absentes en ligne). Null si tout s'est bien passé. */
-    var avertissement: String? = null
-) {
-    fun ajouterAvertissement(message: String) tsSupprimes + planningSupprime
+    var historiqueRecu: Int = 0, var historiqueEnvoye: Int = 0, // 
         var texte = resumeBase()
         if (total > 0) {
             texte += "\n\nSuppressions (pour rendre les deux bases identiques) :\n" +
