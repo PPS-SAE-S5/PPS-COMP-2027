@@ -128,7 +128,7 @@ Chaque test repart d'un état vierge : les tests sont indépendants.
 | `ClassementService` | `ClassementServiceTest` | 12 | Classement général et par épreuve, règle « inscrit sans résultat = 0 point », filtres genre et catégorie |
 | `EpreuveService` | `EpreuveServiceTest` | 18 | Validation, création, mise à jour, duplication |
 | `PiloteService` | `PiloteServiceTest` | 18 | Validation de la fiche pilote, inscription aux épreuves actives |
-| `PlanningService` | `PlanningServiceTest` | 36 | Horaires, champs obligatoires, journées, ateliers (1 test désactivé : bug connu) |
+| `PlanningService` | `PlanningServiceTest` | 36 | Horaires, champs obligatoires, journées, ateliers |
 | `SuiviParticipantService` | `SuiviParticipantServiceTest` | 24 | Détail par pilote : statuts, total, rang, formatage des valeurs |
 | `ExportPdfService` | `ExportPdfServiceTest` | 18 | Nom de fichier, génération et pagination du PDF, écriture du fichier |
 | `EpreuveDAO` | `EpreuveDAOTest` | 9 | Enregistrement et relecture, paramètres et barème, ordre, annulation en cas d'erreur |
@@ -138,26 +138,28 @@ Chaque test repart d'un état vierge : les tests sont indépendants.
 | `PlanningDAO` | `PlanningDAOTest` | 12 | Journées, ateliers, affectation des épreuves, suppressions |
 | `ResultatDAO` | `ResultatDAOTest` | 8 | Enregistrement, mise à jour sans doublon, relecture des valeurs JSON |
 | `UtilisateurDAO` | `UtilisateurDAOTest` | 10 | Comptes, activation, mot de passe, unicité, lien avec un pilote |
-| `DatabaseManager` | `DatabaseManagerTest` | 1 | Dossier de données |
+| `DatabaseManager` | `DatabaseManagerTest` | 2 | Dossier de données,URL de la base |
 | `CategorieConfig` | `CategorieConfigTest` | 22 | Lecture de la règle, déduction de la catégorie, description |
 | `MessageErreurUtil` | `MessageErreurUtilTest` | 29 | Traduction des erreurs techniques en messages lisibles, ordre des règles |
-| `PdfSimple` | `PdfSimpleTest` | 56 | |
-| `SecuriteUtil` | `SecuriteUtilTest` | 9 | |
-| `SessionManager` | `SessionManagerTest` | 7 | |
-| `HistoriquePoint` | `HistoriquePointTest` | 13 | Écart de points, formatage, phrase du journal (1 test désactivé : bug connu) |
+| `PdfSimple` | `PdfSimpleTest` | 56 | Couleurs, mesure et découpe du texte, pages, dessin (texte, rectangles, ligne, image), structure du PDF (xref, `/Length`), métadonnées |
+| `SecuriteUtil` | `SecuriteUtilTest` | 9 | Hachage SHA-256 : vecteurs connus, format, UTF-8, entrées limites |
+| `SessionManager` | `SessionManagerTest` | 7 | Connexion, déconnexion, remplacement de l'utilisateur, `null` |
+| `HistoriquePoint` | `HistoriquePointTest` | 13 | Écart de points, formatage, phrase du journal |
 | Énumérations du modèle | `EnumsModelTest` | 13 | `Categorie`, `TypeActionPoints`, `FiltreGenre`, `FiltreCategorie`, libellés de `Role` et `Creneau` |
 | `Pilote` | `PiloteTest` | 5 | Valeurs par défaut, âge, nom complet, `toString` |
 | `Resultat` | `ResultatTest` | 3 | Valeurs par défaut, état « avant » de l'historique |
 | `RapportSync` | `RapportSyncTest` | 7 | Avertissements, compteurs, section « Suppressions » |
 | `SyncConfig` | `SyncConfigTest` | 7 | Sauvegarde et relecture de `data/sync.properties`, configuration valide, format de date |
 | `SupabaseClient` | `SupabaseClientTest` | 13 | Requêtes GET, POST (upsert, insertion), DELETE, en-têtes, erreurs HTTP |
-| **Total** | | **408** | dont 2 désactivés |
+| `Xlsx` | `XlsxTest` | 2 | Écriture puis relecture d'un classeur, fichier invalide |
+| `ImportPilotesService` | `ImportPilotesServiceTest` | 2 | Lecture de l'année de naissance, colonnes obligatoires |
+| **Total** | | **411** |  |
 
 Nombres issus de la dernière exécution de `mvn test`, à mettre à jour après chaque ajout.
 
 ## 7. Cas de tests
 
-Les identifiants sont uniques dans tout le cahier, avec un préfixe par classe : AU, CS, CL, ES, PS, PL, SP, EX (services) ; DE, DI, DP, DL, DR, DU, DM (DAO) ; CC, ME (utilitaires).
+Les identifiants sont uniques dans tout le cahier, avec un préfixe par classe : AU, CS, CL, ES, PS, PL, SP, EX (services) ; DE, DI, DP, DL, DR, DU, DM (DAO) ; CC, ME, PD, SU, SE, XL (utilitaires) ; DH, HP, EM, PI, RE (historique et modèle) ; RS, SC, SB (synchronisation) ; IM (import Excel).
 
 ### Classe `AuthServiceTest`
 
@@ -268,7 +270,7 @@ Les identifiants sont uniques dans tout le cahier, avec un préfixe par classe :
 | PL-09 | `erreursHoraires` | Fin égale au début | `09:00` et `09:00` | erreur d'ordre des horaires | Réussi |
 | PL-10 | `erreursHoraires` | Fin avant le début | `14:00` et `09:30` | erreur d'ordre des horaires | Réussi |
 | PL-11 | `erreursHoraires` | Une minute d'écart | `09:00` et `09:01` | aucune erreur | Réussi |
-| PL-12 | `erreursHoraires` | Valeur null | `null` et `10:30` | 1 erreur de format, sans exception (aujourd'hui : `NullPointerException`) | Désactivé (bug connu) |
+| PL-12 | `erreursHoraires` | Valeur null | `null` et `10:30` | 1 erreur de format, sans exception (aujourd'hui : `NullPointerException`) | Réussi |
 | PL-13 | `champsObligatoiresManquants` | Atelier complet | atelier valide | liste vide | Réussi |
 | PL-14 | `champsObligatoiresManquants` | Atelier vide | `new Atelier()` | les 7 champs, dans l'ordre du formulaire (nom, journée, créneau, début, fin, lieu, responsable) | Réussi |
 | PL-15 | `champsObligatoiresManquants` | Nom blanc | nom `"   "` | seul le nom est signalé | Réussi |
@@ -462,6 +464,7 @@ Les identifiants sont uniques dans tout le cahier, avec un préfixe par classe :
 | ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
 |---|---|---|---|---|---|
 | DM-01 | `getDataDirectory` | Dossier de données | appel sans argument | chemin absolu, se terminant par `data` | Réussi |
+| DM-02 | `urlBase` | URL de la base | appel sans argument | commence par `jdbc:h2:file:` + chemin du dossier de données, sans antislash, se termine par `;AUTO_SERVER=TRUE` | Réussi |
 
 ### Classe `CategorieConfigTest`
 
@@ -526,113 +529,206 @@ Les identifiants sont uniques dans tout le cahier, avec un préfixe par classe :
 
 ### Classe `PdfSimpleTest`
 
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| PD-01 | `Couleur.hex` | Formats valides | `#1b3a5c`, `1B3A5C`, `#ffffff`, `#000000` | (27, 58, 92), (27, 58, 92), (255, 255, 255), (0, 0, 0) | Réussi |
+| PD-02 | `Couleur.hex` | Valeur invalide | `#zzzzzz`, `#fff` (forme courte) | `NumberFormatException` puis `RuntimeException` (pas de couleur fausse en silence) | Réussi |
+| PD-03 | `largeur` | Texte vide | `null`, `""` | 0 | Réussi |
+| PD-04 | `largeur` | Valeurs Helvetica connues | `A` à 10 pt, `AA` à 20 pt, `0123456789` à 10 pt, espace à 12 pt | 6,67 ; 26,68 ; 55,6 ; 3,336 | Réussi |
+| PD-05 | `largeur` | Police grasse | `A` en gras à 10 pt ; `Parapente` en gras et en normal | 7,22 ; le gras est plus large que le normal | Réussi |
+| PD-06 | `largeur` | Proportionnalité et additivité | `Championnat 2026` à 10 et 20 pt ; `A` + `B` contre `AB` | largeur doublée à 20 pt ; largeur de `AB` = somme (pas de crénage) | Réussi |
+| PD-07 | `largeur` | Lettres accentuées | `é` contre `e`, `à` contre `a`, dans les deux polices | même largeur que la lettre de base | Réussi |
+| PD-08 | `largeur` | Caractère hors Windows-1252 | `日` contre `?` | même largeur que `?`, sans exception | Réussi |
+| PD-09 | `decouper` | Texte vide | `null`, `""`, `"   \n\t "` | aucune ligne | Réussi |
+| PD-10 | `decouper` | Texte qui tient | `Terrain A`, largeur max 500 | une seule ligne `Terrain A` | Réussi |
+| PD-11 | `decouper` | Normalisation des espaces | `"  a   b\n c "` | une ligne `a b c` | Réussi |
+| PD-12 | `decouper` | Coupe aux espaces | `aaa bbb ccc`, largeur = celle de `aaa bbb` | `aaa bbb` puis `ccc` | Réussi |
+| PD-13 | `decouper` | Largeur respectée, aucun mot perdu | phrase de 10 mots, largeur max 100 | plusieurs lignes toutes ≤ 100 ; lignes recollées = texte d'origine | Réussi |
+| PD-14 | `decouper` | Mot plus long que la ligne | `abcdefghij`, largeur = celle de `abcde` | `abcde` puis `fghij` | Réussi |
+| PD-15 | `decouper` | Mot trop long après un mot normal | `ab abcdefghij`, largeur = celle de `abcde` | `ab` reste seul sur la 1re ligne ; le reste est coupé en morceaux qui tiennent | Réussi |
+| PD-16 | `decouper` | Largeur plus petite qu'un caractère | `abc`, largeur max 1 | `a`, `b`, `c` (une lettre par ligne), sans boucle infinie (délai de 5 s) | Réussi |
+| PD-17 | `tronquer` | Texte nul ou court | `null`, `""`, `Court` (largeur 500) | `null`, `""`, `Court` inchangés | Réussi |
+| PD-18 | `tronquer` | Texte trop long | `Championnat de France de Parapente sapeur-pompiers`, largeur 100 | préfixe du texte + `…`, plus court que l'original, largeur ≤ 100 | Réussi |
+| PD-19 | `tronquer` | Espace avant la coupure | `Bonjour monde`, largeur = celle de `Bonjour …` | `Bonjour…` (pas `Bonjour …`) | Réussi |
+| PD-20 | `tronquer` | Largeur minuscule | `Bonjour`, largeur 1 | `B…` (au moins le 1er caractère) | Réussi |
+| PD-21 | `nombrePages` | Compte des pages | 3 appels à `nouvellePage` | 0 au départ, puis 3 | Réussi |
+| PD-22 | `texte` | Page créée automatiquement | texte dessiné sans page | 1 page | Réussi |
+| PD-23 | `allerPage` | Retour sur une page précédente | 2 pages ; retour à la page 0 puis `P1bis` | `P1bis` sur la page 1 uniquement ; la page 2 reste intacte | Réussi |
+| PD-24 | `allerPage` | Index inexistant | index 5 avec 1 page | `IndexOutOfBoundsException` | Réussi |
+| PD-25 | `texte` | Commandes PDF | `Bonjour`, rouge, 12 pt, x = 10, y = 20 | `1 0 0 rg BT /F1 12 Tf 10 821.89 Td (Bonjour) Tj ET` (axe Y inversé) | Réussi |
+| PD-26 | `texte` | Police grasse | `Titre`, gras, 14 pt | ressource `/F2 14 Tf` | Réussi |
+| PD-27 | `texte` | Texte vide | `null`, `""` | rien n'est écrit dans la page | Réussi |
+| PD-28 | `texte` | Caractères spéciaux | `a(b)c\d` | parenthèses et antislash échappés : `(a\(b\)c\\d) Tj` | Réussi |
+| PD-29 | `texte` | Retours à la ligne | `a\nb\rc` | remplacés par des espaces : `(a b c) Tj` | Réussi |
+| PD-30 | `texte` | Accents et euro | `Été 5€` | encodé en Windows-1252 : `É` = 0xC9, `é` = 0xE9, `€` = 0x80 | Réussi |
+| PD-31 | `texteDroite` | Alignement à droite | `A`, xDroite = 100, y = 50, 10 pt | x = 100 − 6,67 = 93,33 ; y = 791,89 | Réussi |
+| PD-32 | `texteCentre` | Centrage | `AA`, xCentre = 100, y = 50, 10 pt | x = 100 − 13,34 / 2 = 93,33 | Réussi |
+| PD-33 | `rectangle` | Fond seul | fond rouge, sans bordure | `q 1 0 0 rg 10 771.89 100 50 re f Q` | Réussi |
+| PD-34 | `rectangle` | Bordure seule | bordure bleue, épaisseur 2 | `q 0 0 1 RG 2 w 10 771.89 100 50 re S Q` | Réussi |
+| PD-35 | `rectangle` | Fond et bordure | fond rouge, bordure bleue | commande de remplissage et de trait `re B` | Réussi |
+| PD-36 | `rectangle`, `rectangleArrondi` | Ni fond ni bordure | fond et bordure `null` | rien n'est écrit | Réussi |
+| PD-37 | `rectangleArrondi` | Coins arrondis | rayon 8, fond rouge | 4 courbes de Bézier, chemin fermé (`h f Q`), pas de `re` | Réussi |
+| PD-38 | `rectangleArrondi` | Rayon trop grand | rectangle 20 × 10, rayon 999 | rayon limité, pas d'exception, courbes présentes | Réussi |
+| PD-39 | `ligne` | Segment | de (0, 0) à (100, 0), noir, épaisseur 1 | `q 0 0 0 RG 1 w 0 841.89 m 100 841.89 l S Q` | Réussi |
+| PD-40 | `aUneImage` | Présence d'une image | avant puis après `definirImage` | faux puis vrai | Réussi |
+| PD-41 | `image` | Sans image définie | appel de `image` sans `definirImage` | rien n'est dessiné | Réussi |
+| PD-42 | `image` | Avec image définie | image 50 × 40 en (10, 20) | `q 50 0 0 40 10 781.89 cm /Im1 Do Q` | Réussi |
+| PD-43 | `ecrire` | PDF sans page | aucune page créée | une page vide, en-tête `%PDF-1.4`, fin `%%EOF`, `/Count 1`, table xref cohérente | Réussi |
+| PD-44 | `ecrire` | En-tête binaire | document vide | commentaire binaire (octets 0xE2 0xE3 0xCF 0xD3) après `%` | Réussi |
+| PD-45 | `ecrire` | Structure de base | 1 page | catalogue, polices Helvetica et Helvetica-Bold (WinAnsi), format A4 (`595.28 × 841.89`), ni image ni `/XObject` | Réussi |
+| PD-46 | `ecrire` | Pages sans image | 3 pages | `/Count 3`, `/Kids [ 6 0 R 8 0 R 10 0 R ]` | Réussi |
+| PD-47 | `ecrire` | Pages avec image | image 240 × 200, 2 pages | `/Kids [ 7 0 R 9 0 R ]`, image `/Width 240 /Height 200`, filtre `DCTDecode`, `/Im1 6 0 R` | Réussi |
+| PD-48 | `ecrire` | Table xref, une page | 1 page avec texte | `startxref`, `/Size` et chaque entrée pointent sur le bon objet | Réussi |
+| PD-49 | `ecrire` | Table xref, plusieurs pages | 4 pages avec texte gras | table xref cohérente | Réussi |
+| PD-50 | `ecrire` | Table xref avec image | image binaire (octets 0, 10, 13…), 2 pages | table xref cohérente | Réussi |
+| PD-51 | `ecrire` | Longueur des flux | texte + rectangle sur 1 page | `/Length` égale à la taille réelle du flux | Réussi |
+| PD-52 | `setTitreDocument` | Titre | `Planning` | `/Title <FEFF0050006C0061006E006E0069006E0067>` (UTF-16 hexadécimal) | Réussi |
+| PD-53 | `setTitreDocument` | Titre accentué | `Été` | `/Title <FEFF00C9007400E9>` | Réussi |
+| PD-54 | `setTitreDocument` | Titre nul | `null` | `/Title <FEFF>` (titre vide), sans exception | Réussi |
+| PD-55 | `ecrire` | Producteur et date | 1 page | `/Producer <FEFF…` et `/CreationDate (D:aaaaMMjjHHmmss)` | Réussi |
+| PD-56 | `ecrire` | Écriture répétée | même document écrit 2 fois | même taille et même contenu de pages | Réussi |
+
 ### Classe `SecuriteUtilTest`
 
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| SU-01 | `hacher` | Vecteurs SHA-256 connus | `""`, `abc`, `hello`, `password` | hachés publics de référence (`e3b0c442…`, `ba7816bf…`, `2cf24dba…`, `5e884898…`) | Réussi |
+| SU-02 | `hacher` | Format du haché | `MotDePasse!2026` | 64 caractères hexadécimaux en minuscules | Réussi |
+| SU-03 | `hacher` | Zéros initiaux conservés | 2000 entrées `mot-de-passe-0` à `-1999` | toujours 64 caractères hexadécimaux | Réussi |
+| SU-04 | `hacher` | Déterminisme | `secret123` haché 2 fois | même haché | Réussi |
+| SU-05 | `hacher` | Entrées différentes | `secret`, `Secret`, `secret ` (espace final), ` secret` (espace initial), `secret1` | 5 hachés distincts (sensible à la casse et aux espaces) | Réussi |
+| SU-06 | `hacher` | Pas de mot de passe en clair | `secret123` | le haché ne contient pas `secret123` | Réussi |
+| SU-07 | `hacher` | Encodage UTF-8 | `Élodie`, `mot de passe é à ç`, `pässwörd`, `密码`, `€uro ` | identique à `MessageDigest` SHA-256 en UTF-8 | Réussi |
+| SU-08 | `hacher` | Mot de passe très long | 100 000 caractères `a` | haché de 64 caractères, pas de limite de taille | Réussi |
+| SU-09 | `hacher` | Entrée nulle | `null` | `NullPointerException` (comportement actuel) | Réussi |
+
 ### Classe `SessionManagerTest`
+
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| SE-01 | `getUtilisateurConnecte` | État initial | aucune connexion | `null` | Réussi |
+| SE-02 | `connecter` | Mémorisation de l'utilisateur | un utilisateur simulé | `getUtilisateurConnecte` retourne le même objet | Réussi |
+| SE-03 | `deconnecter` | Vider la session | connexion puis déconnexion | `null` | Réussi |
+| SE-04 | `deconnecter` | Sans être connecté | déconnexion sans connexion préalable | aucune exception, toujours `null` | Réussi |
+| SE-05 | `connecter` | Nouvelle connexion | deux utilisateurs connectés l'un après l'autre | le second remplace le premier | Réussi |
+| SE-06 | `connecter` | Connexion avec `null` | `connecter(null)` après une connexion | équivaut à une déconnexion : `null` | Réussi |
+| SE-07 | `connecter`, `deconnecter` | Cycle complet | connexion, déconnexion, reconnexion | connecté, puis `null`, puis connecté avec le même utilisateur | Réussi |
 
 ### Classe `HistoriquePointTest`
  
 | ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
 |---|---|---|---|---|---|
-| HP-01 | `getEcart` | Écart de points | 10 puis 4, et 4 puis 10 | -6 et 6 | À exécuter |
-| HP-02 | `getEcart` | Première saisie | points avant vides, 120 après | 120 | À exécuter |
-| HP-03 | `getEcart` | Tout à `null` | points avant et après vides | 0 | À exécuter |
-| HP-04 | `formaterPoints` | Formatage | 700, 0, -3, 12,5, 12,25, 10,05 | `700`, `0`, `-3`, `12,5`, `12,25`, `10,05` | À exécuter |
-| HP-05 | `formaterPoints` | Valeur proche d'un entier | 100,001 | `100` attendu ; aujourd'hui `100,` (virgule orpheline) | Désactivé (bug connu) |
-| HP-06 | `getMessage` | Gain de points | Bénévole `User40`, 100 à 800 points, `Pompier-H`, épreuve « Marche & Vol » | « Bénévole [User40] : Participant [Jean Dupont] gagne 700 pts en catégorie Pompier-H sur « Marche & Vol » » | À exécuter |
-| HP-07 | `getMessage` | Perte avec motif | Comité des pilotes `User11`, 600 à 50 points, motif entouré d'espaces | phrase avec « perd 550 pts » et « pour « Descente dangereuse » », motif sans espaces | À exécuter |
-| HP-08 | `getMessage` | Points inchangés | 12,5 avant et après | « … reste à 12,5 pts » | À exécuter |
-| HP-09 | `getMessage` | Disqualification | 100 à 0 point, type DISQUALIFICATION | phrase terminée par « (disqualification) » | À exécuter |
-| HP-10 | `getMessage` | Recalcul du barème | 100 à 90 points, type RECALCUL_BAREME | phrase terminée par « (recalcul du barème) » | À exécuter |
-| HP-11 | `getMessage` | Suppression | 50 à 0 point, puis 0 à 0 point, type SUPPRESSION | « … voit son résultat supprimé et perd 50 pts », puis « … voit son résultat supprimé » | À exécuter |
-| HP-12 | `getMessage` | Valeurs de repli | auteur, rôle et pilote absents | « Utilisateur [inconnu] : Participant [?] gagne 10 pts » | À exécuter |
-| HP-13 | `getMessage` | Rôle inconnu | rôle `ROLE_DISPARU`, catégorie blanche, épreuve vide | rôle affiché tel quel, catégorie et épreuve ignorées | À exécuter |
+| HP-01 | `getEcart` | Écart de points | 10 puis 4, et 4 puis 10 | -6 et 6 | Réussi |
+| HP-02 | `getEcart` | Première saisie | points avant vides, 120 après | 120 | Réussi |
+| HP-03 | `getEcart` | Tout à `null` | points avant et après vides | 0 | Réussi |
+| HP-04 | `formaterPoints` | Formatage | 700, 0, -3, 12,5, 12,25, 10,05 | `700`, `0`, `-3`, `12,5`, `12,25`, `10,05` | Réussi |
+| HP-05 | `formaterPoints` | Valeur proche d'un entier | 100,001 | `100` attendu ; aujourd'hui `100,` (virgule orpheline) | Réussi |
+| HP-06 | `getMessage` | Gain de points | Bénévole `User40`, 100 à 800 points, `Pompier-H`, épreuve « Marche & Vol » | « Bénévole [User40] : Participant [Jean Dupont] gagne 700 pts en catégorie Pompier-H sur « Marche & Vol » » | Réussi |
+| HP-07 | `getMessage` | Perte avec motif | Comité des pilotes `User11`, 600 à 50 points, motif entouré d'espaces | phrase avec « perd 550 pts » et « pour « Descente dangereuse » », motif sans espaces | Réussi |
+| HP-08 | `getMessage` | Points inchangés | 12,5 avant et après | « … reste à 12,5 pts » | Réussi |
+| HP-09 | `getMessage` | Disqualification | 100 à 0 point, type DISQUALIFICATION | phrase terminée par « (disqualification) » | Réussi |
+| HP-10 | `getMessage` | Recalcul du barème | 100 à 90 points, type RECALCUL_BAREME | phrase terminée par « (recalcul du barème) » | Réussi |
+| HP-11 | `getMessage` | Suppression | 50 à 0 point, puis 0 à 0 point, type SUPPRESSION | « … voit son résultat supprimé et perd 50 pts », puis « … voit son résultat supprimé » | Réussi |
+| HP-12 | `getMessage` | Valeurs de repli | auteur, rôle et pilote absents | « Utilisateur [inconnu] : Participant [?] gagne 10 pts » | Réussi |
+| HP-13 | `getMessage` | Rôle inconnu | rôle `ROLE_DISPARU`, catégorie blanche, épreuve vide | rôle affiché tel quel, catégorie et épreuve ignorées | Réussi |
  
 ### Classe `EnumsModelTest`
  
 | ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
 |---|---|---|---|---|---|
-| EM-01 | `Categorie.depuisCode` | OPEN reconnu | `OPEN`, ` open ` | `OPEN` | À exécuter |
-| EM-02 | `Categorie.depuisCode` | Valeur par défaut | `null`, vide, `POMPIER`, `autre` | `POMPIER` | À exécuter |
-| EM-03 | `Categorie` | Libellés | `POMPIER`, `OPEN` | `Pompier`, `Open` | À exécuter |
-| EM-04 | `TypeActionPoints.depuisCode` | Codes connus | chaque nom, et `  suppression ` | type correspondant, casse et espaces ignorés | À exécuter |
-| EM-05 | `TypeActionPoints.depuisCode` | Valeur par défaut | `null`, `???` | `MODIFICATION` | À exécuter |
-| EM-06 | `TypeActionPoints` | Libellés | `RECALCUL_BAREME`, `DISQUALIFICATION` | `Recalcul du barème`, `Disqualification` | À exécuter |
-| EM-07 | `FiltreGenre.GENERAL` | Accepte tout le monde | pilote Homme, sans genre, `null` | accepté dans les 3 cas | À exécuter |
-| EM-08 | `FiltreGenre.HOMMES`, `FEMMES` | Comparaison du genre | `Homme`, ` homme `, `Femme`, `FEMME` | accepté pour le bon genre, refusé pour l'autre, casse et espaces ignorés | À exécuter |
-| EM-09 | `FiltreGenre` | Pilote sans genre | genre `null`, pilote `null` | refusé | À exécuter |
-| EM-10 | `FiltreGenre` | Libellé | `HOMMES`, `GENERAL` | `Hommes`, `Général (hommes + femmes)` | À exécuter |
-| EM-11 | `FiltreCategorie.TOUTES` | Accepte tout | pilote open, pilote pompier, `null` | accepté dans les 3 cas | À exécuter |
-| EM-12 | `FiltreCategorie.POMPIER`, `OPEN` | Filtre par catégorie | pilotes pompier et open, `null` | seule la catégorie demandée est acceptée, `null` refusé | À exécuter |
-| EM-13 | `Role`, `Creneau` | Libellés | `RESPONSABLE_EPREUVE`, `COMITE_PILOTES`, `APRES_MIDI`, `MATIN` | `Responsable de l'épreuve`, `Comité des pilotes`, `Après-midi`, `Matin` | À exécuter |
+| EM-01 | `Categorie.depuisCode` | OPEN reconnu | `OPEN`, ` open ` | `OPEN` | Réussi |
+| EM-02 | `Categorie.depuisCode` | Valeur par défaut | `null`, vide, `POMPIER`, `autre` | `POMPIER` | Réussi |
+| EM-03 | `Categorie` | Libellés | `POMPIER`, `OPEN` | `Pompier`, `Open` | Réussi |
+| EM-04 | `TypeActionPoints.depuisCode` | Codes connus | chaque nom, et `  suppression ` | type correspondant, casse et espaces ignorés | Réussi |
+| EM-05 | `TypeActionPoints.depuisCode` | Valeur par défaut | `null`, `???` | `MODIFICATION` | Réussi |
+| EM-06 | `TypeActionPoints` | Libellés | `RECALCUL_BAREME`, `DISQUALIFICATION` | `Recalcul du barème`, `Disqualification` | Réussi |
+| EM-07 | `FiltreGenre.GENERAL` | Accepte tout le monde | pilote Homme, sans genre, `null` | accepté dans les 3 cas | Réussi |
+| EM-08 | `FiltreGenre.HOMMES`, `FEMMES` | Comparaison du genre | `Homme`, ` homme `, `Femme`, `FEMME` | accepté pour le bon genre, refusé pour l'autre, casse et espaces ignorés | Réussi |
+| EM-09 | `FiltreGenre` | Pilote sans genre | genre `null`, pilote `null` | refusé | Réussi |
+| EM-10 | `FiltreGenre` | Libellé | `HOMMES`, `GENERAL` | `Hommes`, `Général (hommes + femmes)` | Réussi |
+| EM-11 | `FiltreCategorie.TOUTES` | Accepte tout | pilote open, pilote pompier, `null` | accepté dans les 3 cas | Réussi |
+| EM-12 | `FiltreCategorie.POMPIER`, `OPEN` | Filtre par catégorie | pilotes pompier et open, `null` | seule la catégorie demandée est acceptée, `null` refusé | Réussi |
+| EM-13 | `Role`, `Creneau` | Libellés | `RESPONSABLE_EPREUVE`, `COMITE_PILOTES`, `APRES_MIDI`, `MATIN` | `Responsable de l'épreuve`, `Comité des pilotes`, `Après-midi`, `Matin` | Réussi |
  
 ### Classe `PiloteTest`
  
 | ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
 |---|---|---|---|---|---|
-| PI-01 | constructeur | Valeurs par défaut | nouveau pilote | catégorie POMPIER, numéro de pilote, poids et genre vides | À exécuter |
-| PI-02 | `setCategorie` | Catégorie `null` | catégorie OPEN puis `null` | retombe sur POMPIER | À exécuter |
-| PI-03 | `getAge` | Âge | année de naissance 1990, puis aucune | année en cours - 1990, puis 0 | À exécuter |
-| PI-04 | `getNomComplet` | Nom complet | « Jean » « Dupont », puis prénom absent | « Jean Dupont », puis « Dupont » sans le mot « null » | À exécuter |
-| PI-05 | `toString` | Affichage avec licence | licence absente, blanche, puis `LIC-001` | « Jean Dupont », « Jean Dupont », « Jean Dupont (n°LIC-001) » | À exécuter |
+| PI-01 | constructeur | Valeurs par défaut | nouveau pilote | catégorie POMPIER, numéro de pilote, poids et genre vides | Réussi |
+| PI-02 | `setCategorie` | Catégorie `null` | catégorie OPEN puis `null` | retombe sur POMPIER | Réussi |
+| PI-03 | `getAge` | Âge | année de naissance 1990, puis aucune | année en cours - 1990, puis 0 | Réussi |
+| PI-04 | `getNomComplet` | Nom complet | « Jean » « Dupont », puis prénom absent | « Jean Dupont », puis « Dupont » sans le mot « null » | Réussi |
+| PI-05 | `toString` | Affichage avec licence | licence absente, blanche, puis `LIC-001` | « Jean Dupont », « Jean Dupont », « Jean Dupont (n°LIC-001) » | Réussi |
  
 ### Classe `ResultatTest`
  
 | ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
 |---|---|---|---|---|---|
-| RE-01 | constructeur | Valeurs par défaut | nouveau résultat | valeurs vides (jamais `null`), pas d'état « avant », non disqualifié | À exécuter |
-| RE-02 | `setEtatAvant` | État « avant » vide | `setEtatAvant(null)` | état marqué comme fourni, valeur `null` (le pilote n'avait pas de résultat) | À exécuter |
-| RE-03 | `setEtatAvant` | État « avant » renseigné | résultat à 42 points | même objet conservé, état marqué comme fourni | À exécuter |
+| RE-01 | constructeur | Valeurs par défaut | nouveau résultat | valeurs vides (jamais `null`), pas d'état « avant », non disqualifié | Réussi |
+| RE-02 | `setEtatAvant` | État « avant » vide | `setEtatAvant(null)` | état marqué comme fourni, valeur `null` (le pilote n'avait pas de résultat) | Réussi |
+| RE-03 | `setEtatAvant` | État « avant » renseigné | résultat à 42 points | même objet conservé, état marqué comme fourni | Réussi |
  
 ### Classe `RapportSyncTest`
  
 | ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
 |---|---|---|---|---|---|
-| RS-01 | `ajouterAvertissement` | Cumul des avertissements | « premier » puis « second » | « premier » puis « premier\nsecond » | À exécuter |
-| RS-02 | `ajouterAvertissement` | Avertissement existant vide | avertissement « blanc » puis « réel » | remplacé par « réel » | À exécuter |
-| RS-03 | `resume` | Compteurs reçus et envoyés | valeurs de 1 à 12 sur chaque type de données | chaque ligne affiche les bons nombres | À exécuter |
-| RS-04 | `resume` | Sans suppression ni avertissement | rapport vide | ni « Suppressions » ni « ⚠ » | À exécuter |
-| RS-05 | `resume` | Section « Suppressions » | 2 pilotes, 1 épreuve, 3 inscriptions, 4 résultats, 5 comptes, 6 planning | ligne détaillée avec les 6 compteurs | À exécuter |
-| RS-06 | `resume` | Planning supprimé seul | 1 journée ou atelier supprimé | section « Suppressions » affichée | À exécuter |
-| RS-07 | `resume` | Avertissement | un avertissement ajouté | message en fin de résumé, précédé de « ⚠ » | À exécuter |
+| RS-01 | `ajouterAvertissement` | Cumul des avertissements | « premier » puis « second » | « premier » puis « premier\nsecond » | Réussi |
+| RS-02 | `ajouterAvertissement` | Avertissement existant vide | avertissement « blanc » puis « réel » | remplacé par « réel » | Réussi |
+| RS-03 | `resume` | Compteurs reçus et envoyés | valeurs de 1 à 12 sur chaque type de données | chaque ligne affiche les bons nombres | Réussi |
+| RS-04 | `resume` | Sans suppression ni avertissement | rapport vide | ni « Suppressions » ni « ⚠ » | Réussi |
+| RS-05 | `resume` | Section « Suppressions » | 2 pilotes, 1 épreuve, 3 inscriptions, 4 résultats, 5 comptes, 6 planning | ligne détaillée avec les 6 compteurs | Réussi |
+| RS-06 | `resume` | Planning supprimé seul | 1 journée ou atelier supprimé | section « Suppressions » affichée | Réussi |
+| RS-07 | `resume` | Avertissement | un avertissement ajouté | message en fin de résumé, précédé de « ⚠ » | Réussi |
  
 ### Classe `SyncConfigTest`
  
 | ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
 |---|---|---|---|---|---|
-| SC-01 | `charger` | Sans fichier | aucun `data/sync.properties` | configuration vide, non configurée, synchro auto désactivée | À exécuter |
-| SC-02 | `sauvegarder`, `charger` | Aller-retour | URL, clé, synchro auto, dernière synchro | les 4 valeurs relues, configuration valide | À exécuter |
-| SC-03 | `sauvegarder` | Espaces | URL et clé entourées d'espaces | valeurs relues sans espaces | À exécuter |
-| SC-04 | `sauvegarder` | Valeurs `null` | URL, clé et dernière synchro à `null` | relues comme chaînes vides | À exécuter |
-| SC-05 | `charger` | Fichier sans clé | fichier contenant seulement un commentaire | valeurs par défaut | À exécuter |
-| SC-06 | `estConfigure` | URL et clé obligatoires | URL seule, clé blanche, les deux, URL blanche | faux, faux, vrai, faux | À exécuter |
-| SC-07 | `FORMAT_DATE` | Format de date | 4 novembre 2026, 10 h 01 | `04/11/2026 10:01` | À exécuter |
+| SC-01 | `charger` | Sans fichier | aucun `data/sync.properties` | configuration vide, non configurée, synchro auto désactivée | Réussi |
+| SC-02 | `sauvegarder`, `charger` | Aller-retour | URL, clé, synchro auto, dernière synchro | les 4 valeurs relues, configuration valide | Réussi |
+| SC-03 | `sauvegarder` | Espaces | URL et clé entourées d'espaces | valeurs relues sans espaces | Réussi |
+| SC-04 | `sauvegarder` | Valeurs `null` | URL, clé et dernière synchro à `null` | relues comme chaînes vides | Réussi |
+| SC-05 | `charger` | Fichier sans clé | fichier contenant seulement un commentaire | valeurs par défaut | Réussi |
+| SC-06 | `estConfigure` | URL et clé obligatoires | URL seule, clé blanche, les deux, URL blanche | faux, faux, vrai, faux | Réussi |
+| SC-07 | `FORMAT_DATE` | Format de date | 4 novembre 2026, 10 h 01 | `04/11/2026 10:01` | Réussi |
  
 ### Classe `SupabaseClientTest`
  
 | ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
 |---|---|---|---|---|---|
-| SB-01 | `recuperer` | Requête de lecture | table `epreuves`, select `*,epreuve_parametres(*)` | GET `/rest/v1/epreuves`, paramètre `select` encodé, 2 lignes relues | À exécuter |
-| SB-02 | tous les appels | En-têtes | clé `cle-secrete` | `apikey`, `Authorization: Bearer …` et `Content-Type: application/json` | À exécuter |
-| SB-03 | constructeur | URL terminée par « / » | `http://…/` | chemin `/rest/v1/pilotes`, sans double barre | À exécuter |
-| SB-04 | `recuperer` | Erreur HTTP avec JSON | code 401, message `Invalid API key` | `RuntimeException` avec la table, le code et le message | À exécuter |
-| SB-05 | `recuperer` | Erreur HTTP sans JSON | code 500, corps `Bad gateway` | `RuntimeException` avec le code et le corps brut | À exécuter |
-| SB-06 | `recuperer` | Serveur injoignable | serveur arrêté | exception (pas de réponse silencieuse) | À exécuter |
-| SB-07 | `envoyer` | Upsert | ligne `uuid`/`nom`, colonne de conflit `uuid` | POST, `on_conflict=uuid`, `Prefer` avec `merge-duplicates` et `return=representation`, corps = tableau d'une ligne, ligne renvoyée (id 5) | À exécuter |
-| SB-08 | `envoyer` | Réponse vide | serveur renvoyant `[]` | `RuntimeException` « aucune ligne » avec le nom de la table | À exécuter |
-| SB-09 | `envoyer` | Erreur HTTP | code 409, `duplicate key` | `RuntimeException` avec 409 et le message | À exécuter |
-| SB-10 | `supprimerOu` | Suppression | filtre `epreuve_id=eq.12` | DELETE `/rest/v1/resultats?epreuve_id=eq.12` | À exécuter |
-| SB-11 | `supprimerOu` | Refus du serveur | code 403 | `RuntimeException` avec 403 et « suppression » | À exécuter |
-| SB-12 | `inserer` | Tableau vide | `[]` | aucune requête envoyée | À exécuter |
-| SB-13 | `inserer` | Insertion simple | 2 lignes | POST `/rest/v1/historique_points`, sans paramètre ni en-tête `Prefer`, 2 lignes envoyées | À exécuter |
+| SB-01 | `recuperer` | Requête de lecture | table `epreuves`, select `*,epreuve_parametres(*)` | GET `/rest/v1/epreuves`, paramètre `select` encodé, 2 lignes relues | Réussi |
+| SB-02 | tous les appels | En-têtes | clé `cle-secrete` | `apikey`, `Authorization: Bearer …` et `Content-Type: application/json` | Réussi |
+| SB-03 | constructeur | URL terminée par « / » | `http://…/` | chemin `/rest/v1/pilotes`, sans double barre | Réussi |
+| SB-04 | `recuperer` | Erreur HTTP avec JSON | code 401, message `Invalid API key` | `RuntimeException` avec la table, le code et le message | Réussi |
+| SB-05 | `recuperer` | Erreur HTTP sans JSON | code 500, corps `Bad gateway` | `RuntimeException` avec le code et le corps brut | Réussi |
+| SB-06 | `recuperer` | Serveur injoignable | serveur arrêté | exception (pas de réponse silencieuse) | Réussi |
+| SB-07 | `envoyer` | Upsert | ligne `uuid`/`nom`, colonne de conflit `uuid` | POST, `on_conflict=uuid`, `Prefer` avec `merge-duplicates` et `return=representation`, corps = tableau d'une ligne, ligne renvoyée (id 5) | Réussi |
+| SB-08 | `envoyer` | Réponse vide | serveur renvoyant `[]` | `RuntimeException` « aucune ligne » avec le nom de la table | Réussi |
+| SB-09 | `envoyer` | Erreur HTTP | code 409, `duplicate key` | `RuntimeException` avec 409 et le message | Réussi |
+| SB-10 | `supprimerOu` | Suppression | filtre `epreuve_id=eq.12` | DELETE `/rest/v1/resultats?epreuve_id=eq.12` | Réussi |
+| SB-11 | `supprimerOu` | Refus du serveur | code 403 | `RuntimeException` avec 403 et « suppression » | Réussi |
+| SB-12 | `inserer` | Tableau vide | `[]` | aucune requête envoyée | Réussi |
+| SB-13 | `inserer` | Insertion simple | 2 lignes | POST `/rest/v1/historique_points`, sans paramètre ni en-tête `Prefer`, 2 lignes envoyées | Réussi |
+
+### Classe `XlsxTest`
+
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| XL-01 | `ecrire`, `lire` | Écriture puis relecture | feuille `Épreuve : 1/2` avec `=1+1 <é&>`, nombre `12.0`, cellule vide et entier `3` | relecture identique : `=1+1 <é&>` reste du texte, `12.0` devient `12`, vide devient `""` ; caractères spéciaux XML conservés | Réussi |
+| XL-02 | `lire` | Fichier qui n'est pas un classeur | fichier texte `nom;prenom` nommé `.xlsx` | `IOException` | Réussi |
+
+### Classe `ImportPilotesServiceTest`
+ 
+| ID | Fonction | Objectif | Entrée | Résultat attendu | Statut |
+|---|---|---|---|---|---|
+| IM-01 | `lireAnnee` | Formats d'année de naissance | `1990`, `12/03/1990`, `1990-03-12`, `32944` (date Excel), `trente` | 1990 pour les 4 premiers ; `IllegalArgumentException` pour `trente` | Réussi |
+| IM-02 | `importer` | Colonnes obligatoires absentes | première ligne `Nom`, `Prénom` (sans licence) | `IllegalArgumentException` | Réussi |
 
 ## 8. Limites connues et suite
 
 **Limites actuelles**
  
 - Les services sont testés avec de faux DAO, et les DAO avec une vraie base : aucun test ne vérifie encore les deux ensemble.
-- Le test PL-12 est désactivé : `erreursHoraires(null, ...)` lève aujourd'hui une `NullPointerException`. À réactiver une fois le bug corrigé.
-- Le test HP-05 est désactivé : `HistoriquePoint.formaterPoints(100.001)` renvoie « 100, » (le format `%.2f` donne `100,00`, les zéros sont retirés mais pas la virgule). À réactiver une fois la méthode corrigée.
 - CS-03 attend une `Exception` générique : à préciser avec l'exception réelle d'exp4j.
 - Les tests de barème vérifient l'état des objets, pas les appels à `resultatDAO.enregistrer` (pas de `verify`).
 - DI-05 accepte deux comportements (suppression en cascade ou refus) : le comportement attendu du schéma reste à fixer.
@@ -643,7 +739,6 @@ Les identifiants sont uniques dans tout le cahier, avec un préfixe par classe :
 - `mockConstruction` est un contournement : l'injection des DAO par le constructeur serait plus propre.
 - `SyncConfigTest` utilise le vrai chemin `data/sync.properties` (relatif au dossier de lancement de Maven) : il remet le fichier d'origine après chaque test, mais un arrêt brutal de la machine en plein test pourrait le laisser supprimé.
 - `SupabaseClientTest` vérifie le protocole HTTP contre un serveur local, pas contre le vrai Supabase : les politiques de sécurité (RLS) et les contraintes réelles de la base en ligne ne sont pas testées.
-- Les tests ajoutés en fin de Sprint 4 (DH, HP, EM, PI, RE, RS, SC, SB) sont marqués « À exécuter » : leur statut est à passer à « Réussi » après un `mvn test` complet.
 
 **À traiter ensuite**
  
