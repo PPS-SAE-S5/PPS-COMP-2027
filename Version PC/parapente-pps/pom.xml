@@ -6,7 +6,7 @@
 
     <groupId>com.pps</groupId>
     <artifactId>parapente-pps</artifactId>
-    <version>3.1-SNAPSHOT</version>
+    <version>3.2</version>
     <packaging>jar</packaging>
 
     <properties>
@@ -22,7 +22,7 @@
               mvn clean package -Dplateforme=mac-aarch64    (Mac Apple Silicon : M1, M2, M3)
               mvn clean package -Dplateforme=mac            (Mac Intel : avant 2021)
               mvn clean package -Dplateforme=linux          (Linux x64)
-            Le nom du .jar se termine par le système : parapente-pps-3.1-SNAPSHOT-win.jar
+            Le nom du .jar se termine par le système : parapente-pps-3.2-win.jar
         -->
         <plateforme>win</plateforme>
     </properties>

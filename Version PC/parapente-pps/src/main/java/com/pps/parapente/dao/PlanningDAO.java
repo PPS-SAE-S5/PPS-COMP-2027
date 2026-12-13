@@ -57,9 +57,45 @@ public class PlanningDAO {
 
     /** Supprime la journée ET ses ateliers (cascade). Les épreuves, elles, ne sont pas supprimées : elles redeviennent « à placer ». */
     public void supprimerJournee(int id) throws SQLException {
-        try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement("DELETE FROM journees WHERE id = ?")) {
+        Connection conn = DatabaseManager.getConnection();
+        boolean ancienAutoCommit = conn.getAutoCommit();
+        try {
+            conn.setAutoCommit(false);
+            // Suppressions mémorisées pour être envoyées en ligne par le bouton "Actualiser" du planning
+            noterSuppressions(conn, "SELECT uuid FROM ateliers WHERE journee_id = ?", id, TYPE_ATELIER);
+            noterSuppressions(conn, "SELECT uuid FROM journees WHERE id = ?", id, TYPE_JOURNEE);
+            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM journees WHERE id = ?")) {
+                ps.setInt(1, id);
+                ps.executeUpdate();
+            }
+            conn.commit();
+        } catch (SQLException ex) {
+            conn.rollback();
+            throw ex;
+        } finally {
+            conn.setAutoCommit(ancienAutoCommit);
+        }
+    }
+
+    /** Valeurs de la colonne "type" de planning_suppressions. */
+    public static final String TYPE_JOURNEE = "JOURNEE";
+    public static final String TYPE_ATELIER = "ATELIER";
+
+    /** Mémorise dans planning_suppressions les uuid renvoyés par la requête (un paramètre entier). */
+    private void noterSuppressions(Connection conn, String select, int id, String type) throws SQLException {
+        List<String> uuids = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(select)) {
             ps.setInt(1, id);
-            ps.executeUpdate();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) uuids.add(rs.getString(1));
+            }
+        }
+        try (PreparedStatement ins = conn.prepareStatement("MERGE INTO planning_suppressions (uuid, type) KEY (uuid) VALUES (?, ?)")) {
+            for (String uuid : uuids) {
+                ins.setString(1, uuid);
+                ins.setString(2, type);
+                ins.executeUpdate();
+            }
         }
     }
 
@@ -157,9 +193,21 @@ public class PlanningDAO {
 
     /** Supprime l'atelier : ses épreuves ne sont pas supprimées, elles redeviennent « à placer ». */
     public void supprimerAtelier(int id) throws SQLException {
-        try (PreparedStatement ps = DatabaseManager.getConnection().prepareStatement("DELETE FROM ateliers WHERE id = ?")) {
-            ps.setInt(1, id);
-            ps.executeUpdate();
+        Connection conn = DatabaseManager.getConnection();
+        boolean ancienAutoCommit = conn.getAutoCommit();
+        try {
+            conn.setAutoCommit(false);
+            noterSuppressions(conn, "SELECT uuid FROM ateliers WHERE id = ?", id, TYPE_ATELIER);
+            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM ateliers WHERE id = ?")) {
+                ps.setInt(1, id);
+                ps.executeUpdate();
+            }
+            conn.commit();
+        } catch (SQLException ex) {
+            conn.rollback();
+            throw ex;
+        } finally {
+            conn.setAutoCommit(ancienAutoCommit);
         }
     }
 

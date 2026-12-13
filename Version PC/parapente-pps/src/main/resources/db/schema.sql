@@ -225,6 +225,20 @@ CREATE TABLE IF NOT EXISTS atelier_epreuves (
 );
 
 -- ============================================================
+-- Bouton « Actualiser » du planning (synchronisation des journées et ateliers)
+-- "en_ligne" : la journée / l'atelier est déjà dans la base en ligne (reçu ou envoyé). S'il n'y est plus
+--              ensuite, c'est qu'un autre appareil l'a supprimé : il est supprimé ici aussi.
+-- "planning_suppressions" : journées / ateliers supprimés sur cet ordinateur et pas encore supprimés en ligne.
+-- ============================================================
+ALTER TABLE journees ADD COLUMN IF NOT EXISTS en_ligne BOOLEAN DEFAULT FALSE;
+ALTER TABLE ateliers ADD COLUMN IF NOT EXISTS en_ligne BOOLEAN DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS planning_suppressions (
+    uuid            VARCHAR(36) PRIMARY KEY,
+    type            VARCHAR(10) NOT NULL                    -- JOURNEE ou ATELIER
+);
+
+-- ============================================================
 -- Catégories pompier / open
 -- "numero_pilote" : numéro attribué par l'organisation (facultatif, unique s'il est renseigné).
 -- "categorie"     : POMPIER (participe au championnat) ou OPEN (classé, mais hors championnat).
