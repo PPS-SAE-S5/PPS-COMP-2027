@@ -143,7 +143,8 @@ fun SyncScreen(db: AppDatabase, config: SyncConfig, role: Role, onBack: () -> Un
                     "Synchroniser : base en ligne → application",
                     "Votre application va devenir IDENTIQUE à la base en ligne.\n\n" +
                         "Les pilotes, épreuves, inscriptions, résultats et le planning qui n'existent pas en ligne " +
-                        "seront SUPPRIMÉS de cet appareil. Les comptes ne sont pas touchés.\n\nContinuer ?"
+                        "seront SUPPRIMÉS de cet appareil. Si la base en ligne est vide, l'application sera vidée. " +
+                        "Les comptes et l'historique des points ne sont pas touchés.\n\nContinuer ?"
                 ) {
                     lancer("Réception terminée : l'application est maintenant identique à la base en ligne.") {
                         SyncService(db, config).recevoirDepuisSupabase()

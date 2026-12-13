@@ -137,13 +137,12 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
         val distPilotes = client.recuperer("pilotes", "numero_licence")
         val distEpreuves = client.recuperer("epreuves", "uuid")
 
-        // Garde-fou : base en ligne vide + base locale remplie = probablement une erreur
-        // (mauvaise URL, tables vidées...). On refuse plutôt que d'effacer tout l'appareil.
-        if (distPilotes.length() == 0 && distEpreuves.length() == 0 &&
-            (dao.tousPilotes().isNotEmpty() || dao.toutesEpreuves().isNotEmpty())
-        ) {
-            throw ErreurMetier("La base en ligne est vide : réception annulée pour ne pas effacer les données de cet appareil.")
-        }
+        // Base en ligne vide : la réception est AUTORISÉE (l'utilisateur a confirmé dans l'écran de synchronisation).
+        // L'application devient alors vide elle aussi (pilotes, épreuves, inscriptions, résultats, planning) ;
+        // les comptes et l'historique des points sont conservés. On le signale dans le rapport.
+        val baseEnLigneVide = distPilotes.length() == 0 && distEpreuves.length() == 0
+        val appareilAvaitDesDonnees = dao.tousPilotes().isNotEmpty() || dao.toutesEpreuves().isNotEmpty() ||
+            dao.toutesJournees().isNotEmpty()
 
         val licences = (0 until distPilotes.length()).map { cle(distPilotes.getJSONObject(it).texteOuNull("numero_licence")) }.toSet()
         val uuids = (0 until distEpreuves.length()).map { cle(distEpreuves.getJSONObject(it).texteOuNull("uuid")) }.toSet()
@@ -187,6 +186,12 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
             }
         } finally {
             ecraser = false
+        }
+        if (baseEnLigneVide && appareilAvaitDesDonnees) {
+            rapport.ajouterAvertissement(
+                "La base en ligne était vide : les données de cet appareil ont été effacées pour être identiques " +
+                    "(les comptes et l'historique des points sont conservés)."
+            )
         }
         return rapport
     }
@@ -806,8 +811,7 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
 
     /** Réception miroir : supprime en local les journées et ateliers absents en ligne. */
     private suspend fun supprimerPlanningLocalAbsentDuDistant(rapport: RapportSync, uuidsJournees: Set<String>, uuidsAteliers: Set<String>) {
-        // Même garde-fou que pour les épreuves : un planning en ligne totalement vide n'efface pas le planning local
-        if (uuidsJournees.isEmpty() && uuidsAteliers.isEmpty()) return
+        // Mode miroir : un planning en ligne vide vide aussi le planning local (base en ligne vide comprise).
         for (a in dao.tousAteliers()) {
             if (cle(a.uuid) !in uuidsAteliers) { dao.supprimerAtelier(a.id); rapport.planningSupprime++ }
         }

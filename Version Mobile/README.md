@@ -56,7 +56,7 @@ projet et des migrations de la base. La version « 3.1 » du fichier de build pr
 - Messages d'erreur réseau clairs (pas de connexion, adresse invalide, délai dépassé, erreur renvoyée par Supabase)
 
 **Changements**
-- Confirmation avant une synchronisation qui supprime ; une base vide en face d'une base remplie est refusée
+- Confirmation avant une synchronisation qui supprime ; « Application → base en ligne » refuse d'envoyer un téléphone vide vers une base remplie. « Base en ligne → application » fonctionne même si la base en ligne est vide : le téléphone est alors vidé (comptes et historique des points conservés)
 - Correction : la permission `INTERNET` manquait, l'application ne pouvait jamais joindre Supabase
 
 ### Version 0.4 - Planning et suivi
@@ -259,6 +259,7 @@ Dans l'écran « Synchronisation en ligne » (administrateur et responsable de l
    - "Fusionner" : échange dans les deux sens, sans rien supprimer
 
    Les deux premiers modes suppriment ce qui n'existe plus de l'autre côté (pilotes, épreuves, inscriptions, résultats, planning) et demandent une confirmation. Ils ne suppriment aucun compte.\
+   "Base en ligne → application" fonctionne aussi quand la base en ligne est vide : après confirmation, le téléphone est vidé (pilotes, épreuves, inscriptions, résultats, planning) et le rapport le signale. Les comptes et l'historique des points sont conservés.\
    Pour supprimer une donnée partout : supprimez-la sur un appareil et lancez "Application → base en ligne", puis "Base en ligne → application" sur les autres appareils.
 
 La case "synchronisation au démarrage" des versions précédentes n'existe plus : le chargement à chaque connexion la remplace.
