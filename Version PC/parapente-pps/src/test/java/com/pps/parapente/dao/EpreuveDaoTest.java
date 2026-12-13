@@ -4,17 +4,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
-import com.pps.parapente.model.BaremePoint;
-import com.pps.parapente.model.Epreuve;
-import com.pps.parapente.model.EpreuveParametre;
-import com.pps.parapente.model.ModeCalcul;
-import com.pps.parapente.model.SensClassement;
+import com.pps.parapente.model.*;
 
 class EpreuveDAOTest extends DaoTestBase {
 

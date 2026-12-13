@@ -9,7 +9,12 @@
         <HBox alignment="CENTER_LEFT" spacing="12" styleClass="bandeau">
             <Button text="&#8592; Retour" styleClass="bouton-secondaire" onAction="#retour"/>
             <Label text="Planning de la compétition" style="-fx-font-size:18px; -fx-font-weight:bold;"/>
+            <Label fx:id="labelSynchro" wrapText="true" style="-fx-text-fill:#566779; -fx-font-size:12px;" HBox.hgrow="SOMETIMES"/>
             <Region HBox.hgrow="ALWAYS"/>
+            <!-- Synchronise le planning avec la base en ligne, sans se déconnecter (tous les rôles qui voient le planning) -->
+            <Button fx:id="boutonActualiser" text="&#8635; Actualiser" styleClass="bouton-secondaire" onAction="#actualiser">
+                <tooltip><Tooltip text="Synchroniser le planning (journées et ateliers) avec la base en ligne"/></tooltip>
+            </Button>
             <Button fx:id="boutonNouvelleJournee" text="+ Nouvelle journée" styleClass="bouton-secondaire" onAction="#nouvelleJournee"/>
             <Button fx:id="boutonNouvelAtelier" text="+ Nouvel atelier" styleClass="bouton-principal" onAction="#nouvelAtelier"/>
         </HBox>

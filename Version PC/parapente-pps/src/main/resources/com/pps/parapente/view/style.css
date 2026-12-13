@@ -1,5 +1,5 @@
 .root {
-    -fx-font-family: "Segoe UI", Arial, sans-serif;
+    /* Police Segoe UI si elle est installée sinon Inter */
     -fx-font-size: 13px;
     -fx-background-color: #f4f6f8;
 }

@@ -174,6 +174,48 @@ public class SyncService {
     }
 
     /**
+     * Bouton "Actualiser" du planning de la compétition
+     */
+    public RapportSync actualiserPlanning(boolean envoyer) throws Exception {
+        RapportSync rapport = new RapportSync();
+        // Lecture préalable donc sans réseau on échoue ici sans rien toucher en local
+        Set<String>[] distant = lireUuidsPlanningDistant();
+
+        Connection conn = DatabaseManager.getConnection();
+        boolean autoCommitInitial = conn.getAutoCommit();
+        conn.setAutoCommit(false);
+        try {
+            ecraser = false;
+            tirerEpreuves(conn, rapport);
+            completerIdsSupabase(conn);
+            if (distant == null) {
+                rapport.ajouterAvertissement(MESSAGE_PLANNING_ABSENT);
+            } else if (envoyer) {
+                pousserSuppressionsPlanning(conn, rapport);
+                // Relu après l'envoi des suppressions : c'est l'état en ligne auquel on se compare
+                Set<String>[] apres = lireUuidsPlanningDistant();
+                if (apres == null) apres = distant;
+                tirerPlanning(conn, rapport);
+                supprimerPlanningSupprimeEnLigne(conn, rapport, apres[0], apres[1]);
+                pousserPlanning(conn, rapport);
+            } else {
+                ecraser = true;
+                tirerPlanning(conn, rapport);
+                ecraser = false;
+                supprimerPlanningLocalAbsentDuDistant(conn, rapport);
+            }
+            conn.commit();
+        } catch (Exception e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            ecraser = false;
+            conn.setAutoCommit(autoCommitInitial);
+        }
+        return rapport;
+    }
+
+    /**
      * Base en ligne -> application (équivalent d'un "git pull").
      * Après l'opération, pilotes, épreuves, inscriptions et résultats de l'application sont
      * IDENTIQUES à ceux de la base en ligne : ce qui n'existe pas en ligne est supprimé en local.
@@ -189,11 +231,11 @@ public class SyncService {
         boolean autoCommitInitial = conn.getAutoCommit();
         conn.setAutoCommit(false);
         try {
-            if (distPilotes.isEmpty() && distEpreuves.isEmpty()
-                    && (compter(conn, "pilotes") > 0 || compter(conn, "epreuves") > 0)) {
-                throw new IllegalStateException(
-                        "La base en ligne est vide : réception annulée pour ne pas effacer vos données locales.");
-            }
+            // Base en ligne vide : la réception est AUTORISÉE
+            // L'application devient alors vide
+            boolean baseEnLigneVide = distPilotes.isEmpty() && distEpreuves.isEmpty();
+            boolean ordinateurAvaitDesDonnees = compter(conn, "pilotes") > 0 || compter(conn, "epreuves") > 0
+                    || compter(conn, "journees") > 0;
 
             ecraser = true;
             tirerPilotes(conn, rapport);
@@ -204,7 +246,14 @@ public class SyncService {
             tirerHistoriqueSecurise(conn, rapport);
 
             supprimerLocalAbsentsDuDistant(conn, rapport, distPilotes, distEpreuves);
-            if (planningLu) supprimerPlanningLocalAbsentDuDistant(conn, rapport);
+            if (planningLu) {
+                supprimerPlanningLocalAbsentDuDistant(conn, rapport);
+                viderSuppressionsPlanning(conn); // l'ordinateur est maintenant identique à la base en ligne
+            }
+            if (baseEnLigneVide && ordinateurAvaitDesDonnees) {
+                rapport.ajouterAvertissement("La base en ligne était vide : les données de cet ordinateur ont été effacées "
+                        + "pour être identiques (les comptes et l'historique des points sont conservés).");
+            }
 
             conn.commit();
         } catch (Exception e) {
@@ -246,7 +295,10 @@ public class SyncService {
             pousserHistoriqueSecurise(conn, rapport);
 
             supprimerDistantAbsentsDuLocal(conn, rapport);
-            if (planningEnvoye) supprimerPlanningDistantAbsentDuLocal(conn, rapport);
+            if (planningEnvoye) {
+                supprimerPlanningDistantAbsentDuLocal(conn, rapport);
+                viderSuppressionsPlanning(conn); // la base en ligne est maintenant identique à l'ordinateur
+            }
 
             conn.commit();
         } catch (Exception e) {
@@ -790,10 +842,14 @@ public class SyncService {
     private void tirerPlanning(Connection conn, RapportSync rapport) throws Exception {
         JSONArray journees = client.recuperer("journees", "*");
         JSONArray ateliers = client.recuperer("ateliers", "*,journees(uuid),atelier_epreuves(ordre,epreuves(uuid))");
+        // Journées/ateliers supprimés ici et pas encore supprimés en ligne : on ne les recopie pas
+        Set<String> supprimesIci = ecraser ? new HashSet<>()
+                : lireClesLocales(conn, "SELECT uuid FROM planning_suppressions");
 
         for (int i = 0; i < journees.length(); i++) {
             JSONObject r = journees.getJSONObject(i);
             String uuid = r.getString("uuid");
+            if (supprimesIci.contains(cle(uuid))) continue;
             Instant majDistante = lireInstant(r, "updated_at");
             java.sql.Date date = r.isNull("date_journee") || r.optString("date_journee", "").isBlank()
                     ? null : java.sql.Date.valueOf(r.getString("date_journee"));
@@ -802,7 +858,7 @@ public class SyncService {
             if (localId != null) {
                 if (estPlusRecent(majDistante, lireInstantLocal(conn, "journees", localId))) {
                     try (PreparedStatement maj = conn.prepareStatement(
-                            "UPDATE journees SET nom=?, date_journee=?, ordre=?, updated_at=? WHERE id=?")) {
+                            "UPDATE journees SET nom=?, date_journee=?, ordre=?, updated_at=?, en_ligne=TRUE WHERE id=?")) {
                         maj.setString(1, r.getString("nom"));
                         maj.setDate(2, date);
                         maj.setInt(3, r.optInt("ordre", 0));
@@ -811,10 +867,12 @@ public class SyncService {
                         maj.executeUpdate();
                     }
                     rapport.planningRecu++;
+                } else {
+                    marquerEnLigne(conn, "journees", localId);
                 }
             } else {
                 try (PreparedStatement ins = conn.prepareStatement(
-                        "INSERT INTO journees (uuid, nom, date_journee, ordre, updated_at) VALUES (?,?,?,?,?)")) {
+                        "INSERT INTO journees (uuid, nom, date_journee, ordre, updated_at, en_ligne) VALUES (?,?,?,?,?,TRUE)")) {
                     ins.setString(1, uuid);
                     ins.setString(2, r.getString("nom"));
                     ins.setDate(3, date);
@@ -834,6 +892,7 @@ public class SyncService {
             if (journeeId == null) continue;
 
             String uuid = r.getString("uuid");
+            if (supprimesIci.contains(cle(uuid))) continue;
             Instant majDistante = lireInstant(r, "updated_at");
             Integer localId = trouverId(conn, "SELECT id FROM ateliers WHERE uuid = ?", uuid);
             boolean remplacerEpreuves = false;
@@ -842,7 +901,7 @@ public class SyncService {
                 if (estPlusRecent(majDistante, lireInstantLocal(conn, "ateliers", localId))) {
                     try (PreparedStatement maj = conn.prepareStatement(
                             "UPDATE ateliers SET journee_id=?, nom=?, creneau=?, heure_debut=?, heure_fin=?, lieu=?, responsable=?, " +
-                                    "ordre=?, updated_at=? WHERE id=?")) {
+                                    "ordre=?, updated_at=?, en_ligne=TRUE WHERE id=?")) {
                         maj.setInt(1, journeeId);
                         maj.setString(2, r.getString("nom"));
                         maj.setString(3, r.getString("creneau"));
@@ -857,11 +916,13 @@ public class SyncService {
                     }
                     remplacerEpreuves = true;
                     rapport.planningRecu++;
+                } else {
+                    marquerEnLigne(conn, "ateliers", localId);
                 }
             } else {
                 try (PreparedStatement ins = conn.prepareStatement(
-                        "INSERT INTO ateliers (uuid, journee_id, nom, creneau, heure_debut, heure_fin, lieu, responsable, ordre, updated_at) " +
-                                "VALUES (?,?,?,?,?,?,?,?,?,?)", Statement.RETURN_GENERATED_KEYS)) {
+                        "INSERT INTO ateliers (uuid, journee_id, nom, creneau, heure_debut, heure_fin, lieu, responsable, ordre, updated_at, en_ligne) " +
+                                "VALUES (?,?,?,?,?,?,?,?,?,?,TRUE)", Statement.RETURN_GENERATED_KEYS)) {
                     ins.setString(1, uuid);
                     ins.setInt(2, journeeId);
                     ins.setString(3, r.getString("nom"));
@@ -914,7 +975,7 @@ public class SyncService {
         // 1) Journées
         java.util.Map<String, Integer> idJourneeDistant = new java.util.HashMap<>();
         try (Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery("SELECT uuid, nom, date_journee, ordre, updated_at FROM journees")) {
+             ResultSet rs = st.executeQuery("SELECT id, uuid, nom, date_journee, ordre, updated_at FROM journees")) {
             while (rs.next()) {
                 JSONObject payload = new JSONObject();
                 payload.put("uuid", rs.getString("uuid"));
@@ -925,12 +986,14 @@ public class SyncService {
                 payload.put("updated_at", versIso(rs.getTimestamp("updated_at")));
                 JSONObject retour = client.envoyer("journees", payload, "uuid");
                 idJourneeDistant.put(cle(rs.getString("uuid")), retour.getInt("id"));
+                marquerEnLigne(conn, "journees", rs.getInt("id"));
                 rapport.planningEnvoye++;
             }
         }
 
         // 2) Ateliers (les liens avec les épreuves sont posés ensuite, une fois tous les ateliers envoyés)
         java.util.Map<Integer, List<int[]>> liensParAtelierDistant = new java.util.LinkedHashMap<>();
+        int epreuvesPasEnLigne = 0;
         try (Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery(
                      "SELECT a.id, a.uuid, a.nom, a.creneau, a.heure_debut, a.heure_fin, a.lieu, a.responsable, a.ordre, a.updated_at, " +
@@ -951,6 +1014,7 @@ public class SyncService {
                 payload.put("updated_at", versIso(rs.getTimestamp("updated_at")));
                 JSONObject retour = client.envoyer("ateliers", payload, "uuid");
                 int atelierDistantId = retour.getInt("id");
+                marquerEnLigne(conn, "ateliers", rs.getInt("id"));
                 rapport.planningEnvoye++;
 
                 List<int[]> liens = new ArrayList<>();
@@ -963,7 +1027,21 @@ public class SyncService {
                     }
                 }
                 liensParAtelierDistant.put(atelierDistantId, liens);
+                try (PreparedStatement nb = conn.prepareStatement(
+                        "SELECT COUNT(*) FROM atelier_epreuves ae JOIN epreuves e ON e.id = ae.epreuve_id " +
+                                "WHERE ae.atelier_id = ? AND e.supabase_id IS NULL")) {
+                    nb.setInt(1, rs.getInt("id"));
+                    try (ResultSet rn = nb.executeQuery()) {
+                        if (rn.next()) epreuvesPasEnLigne += rn.getInt(1);
+                    }
+                }
             }
+        }
+        if (epreuvesPasEnLigne > 0) {
+            rapport.ajouterAvertissement((epreuvesPasEnLigne == 1
+                    ? "1 épreuve placée dans un atelier n'est pas encore en ligne : elle n'a pas été envoyée avec l'atelier."
+                    : epreuvesPasEnLigne + " épreuves placées dans des ateliers ne sont pas encore en ligne : elles n'ont pas été envoyées avec leurs ateliers.")
+                    + " Faites une synchronisation complète (écran « Synchronisation en ligne »).");
         }
 
         // 3) Épreuves des ateliers : on efface d'abord TOUS les anciens liens concernés (côté atelier ET côté épreuve,
@@ -991,8 +1069,7 @@ public class SyncService {
     private void supprimerPlanningLocalAbsentDuDistant(Connection conn, RapportSync rapport) throws Exception {
         JSONArray journees = client.recuperer("journees", "uuid");
         JSONArray ateliers = client.recuperer("ateliers", "uuid");
-        // Même garde-fou que pour les épreuves : un planning en ligne totalement vide n'efface pas le planning local
-        if (journees.isEmpty() && ateliers.isEmpty()) return;
+        // Mode miroir : un planning en ligne vide vide aussi le planning local (base en ligne vide comprise).
 
         Set<String> uuidsJournees = new HashSet<>();
         for (int i = 0; i < journees.length(); i++) uuidsJournees.add(cle(journees.getJSONObject(i).optString("uuid", null)));
@@ -1036,6 +1113,101 @@ public class SyncService {
             client.supprimerOu("journees", "id=eq." + id);
             rapport.planningSupprime++;
         }
+    }
+
+    private void marquerEnLigne(Connection conn, String table, int id) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE " + table + " SET en_ligne = TRUE WHERE id = ?")) {
+            ps.setInt(1, id);
+            ps.executeUpdate();
+        }
+    }
+
+    private void viderSuppressionsPlanning(Connection conn) throws SQLException {
+        try (Statement st = conn.createStatement()) {
+            st.executeUpdate("DELETE FROM planning_suppressions");
+        }
+    }
+
+    /**
+     * uuid des journées [0] et des ateliers [1] présents en ligne, ou null si les tables du planning
+     * n'existent pas encore en ligne. Une coupure réseau fait échouer l'appel
+     */
+    @SuppressWarnings("unchecked")
+    private Set<String>[] lireUuidsPlanningDistant() throws Exception {
+        JSONArray journees;
+        JSONArray ateliers;
+        try {
+            journees = client.recuperer("journees", "uuid");
+            ateliers = client.recuperer("ateliers", "uuid");
+        } catch (Exception e) {
+            if (tablePlanningAbsente(e)) return null;
+            throw e;
+        }
+        Set<String> uuidsJournees = new HashSet<>();
+        for (int i = 0; i < journees.length(); i++) uuidsJournees.add(cle(journees.getJSONObject(i).optString("uuid", null)));
+        Set<String> uuidsAteliers = new HashSet<>();
+        for (int i = 0; i < ateliers.length(); i++) uuidsAteliers.add(cle(ateliers.getJSONObject(i).optString("uuid", null)));
+        return new Set[]{uuidsJournees, uuidsAteliers};
+    }
+
+    /** Vrai si l'erreur signifie « table inexistante en ligne » (et non une coupure réseau). */
+    private static boolean tablePlanningAbsente(Exception e) {
+        String m = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
+        return m.contains("code 404") || m.contains("pgrst205") || m.contains("42p01")
+                || m.contains("does not exist") || m.contains("could not find the table");
+    }
+
+    /**
+     * Envoie en ligne les suppressions de journées et d'ateliers faites sur cet ordinateur (ateliers d'abord),
+     * puis les oublie. Supprimer en ligne un élément qui n'y est plus (ou n'y a jamais été) ne fait rien.
+     */
+    private void pousserSuppressionsPlanning(Connection conn, RapportSync rapport) throws Exception {
+        List<String[]> suppressions = new ArrayList<>();
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT uuid, type FROM planning_suppressions ORDER BY CASE WHEN type = 'ATELIER' THEN 0 ELSE 1 END")) {
+            while (rs.next()) suppressions.add(new String[]{rs.getString(1), rs.getString(2)});
+        }
+        for (String[] s : suppressions) {
+            String uuid = java.net.URLEncoder.encode(s[0].trim(), java.nio.charset.StandardCharsets.UTF_8);
+            if ("ATELIER".equals(s[1])) {
+                JSONArray lignes = client.recupererOu("ateliers", "id", "uuid=eq." + uuid);
+                for (int i = 0; i < lignes.length(); i++) {
+                    int id = lignes.getJSONObject(i).getInt("id");
+                    client.supprimerOu("atelier_epreuves", "atelier_id=eq." + id);
+                    client.supprimerOu("ateliers", "id=eq." + id);
+                    rapport.planningSupprime++;
+                }
+            } else {
+                JSONArray lignes = client.recupererOu("journees", "id", "uuid=eq." + uuid);
+                for (int i = 0; i < lignes.length(); i++) {
+                    int id = lignes.getJSONObject(i).getInt("id");
+                    JSONArray enfants = client.recupererOu("ateliers", "id", "journee_id=eq." + id);
+                    for (int k = 0; k < enfants.length(); k++) {
+                        int atelierId = enfants.getJSONObject(k).getInt("id");
+                        client.supprimerOu("atelier_epreuves", "atelier_id=eq." + atelierId);
+                        client.supprimerOu("ateliers", "id=eq." + atelierId);
+                    }
+                    client.supprimerOu("journees", "id=eq." + id);
+                    rapport.planningSupprime++;
+                }
+            }
+            try (PreparedStatement del = conn.prepareStatement("DELETE FROM planning_suppressions WHERE uuid = ?")) {
+                del.setString(1, s[0]);
+                del.executeUpdate();
+            }
+        }
+    }
+
+    /**
+     * Supprime ici les journées et ateliers qui étaient déjà en ligne (en_ligne) et n'y sont plus :
+     * un autre appareil les a supprimés. Ceux créés ici et jamais envoyés sont gardés (ils vont partir).
+     */
+    private void supprimerPlanningSupprimeEnLigne(Connection conn, RapportSync rapport,
+                                                  Set<String> uuidsJournees, Set<String> uuidsAteliers) throws SQLException {
+        rapport.planningSupprime += supprimerLocalSiAbsent(conn,
+                "SELECT id, uuid FROM ateliers WHERE en_ligne = TRUE", "DELETE FROM ateliers WHERE id = ?", uuidsAteliers);
+        rapport.planningSupprime += supprimerLocalSiAbsent(conn,
+                "SELECT id, uuid FROM journees WHERE en_ligne = TRUE", "DELETE FROM journees WHERE id = ?", uuidsJournees);
     }
 
     //  INSCRIPTIONS

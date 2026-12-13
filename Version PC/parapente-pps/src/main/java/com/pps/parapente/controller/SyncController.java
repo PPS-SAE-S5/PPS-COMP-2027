@@ -85,8 +85,9 @@ public class SyncController {
     private void synchroniserVersAppli() {
         if (!confirmer("Synchroniser : base en ligne → application",
                 "Votre application va devenir IDENTIQUE à la base en ligne.\n\n" +
-                "Les pilotes, épreuves, inscriptions et résultats qui n'existent pas en ligne seront " +
-                "SUPPRIMÉS de cet ordinateur. Les comptes ne sont pas concernés.\n\nContinuer ?")) return;
+                "Les pilotes, épreuves, inscriptions, résultats et le planning qui n'existent pas en ligne seront " +
+                "SUPPRIMÉS de cet ordinateur. Si la base en ligne est vide, l'application sera vidée. " +
+                "Les comptes et l'historique des points ne sont pas concernés.\n\nContinuer ?")) return;
         lancer("sync-base-vers-appli", "Réception terminée : l'application est maintenant identique à la base en ligne.",
                 () -> new SyncService(config).recevoirDepuisSupabase());
     }

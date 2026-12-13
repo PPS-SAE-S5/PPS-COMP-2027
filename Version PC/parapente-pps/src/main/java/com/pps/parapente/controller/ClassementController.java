@@ -11,6 +11,7 @@ import com.pps.parapente.model.Utilisateur;
 import com.pps.parapente.service.AuthService;
 import com.pps.parapente.service.ClassementService;
 import com.pps.parapente.service.EpreuveService;
+import com.pps.parapente.service.ExportClassementExcelService;
 import com.pps.parapente.util.SceneManager;
 import com.pps.parapente.util.SessionManager;
 import javafx.collections.FXCollections;
@@ -21,7 +22,10 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.stage.FileChooser;
 
+import java.io.File;
+import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
@@ -103,6 +107,27 @@ public class ClassementController {
             chargerDetailEpreuve(comboEpreuveDetail.getValue());
         } catch (SQLException e) {
             new Alert(Alert.AlertType.ERROR, "Erreur de calcul du classement : " + MessageErreurUtil.traduire(e)).showAndWait();
+        }
+    }
+    
+    /* Export Excel (issue #49) : reprend les filtres affichés */
+    @FXML
+    private void exporterExcel() {
+        FileChooser choix = new FileChooser();
+        choix.setTitle("Exporter les classements");
+        choix.setInitialFileName("classements_" + filtreCourant().name().toLowerCase(java.util.Locale.ROOT)
+                + "_" + categorieCourante().name().toLowerCase(java.util.Locale.ROOT) + ".xlsx");
+        choix.getExtensionFilters().add(new FileChooser.ExtensionFilter("Classeur Excel (*.xlsx)", "*.xlsx"));
+        File fichier = choix.showSaveDialog(tableClassement.getScene().getWindow());
+        if (fichier == null) return;
+        try {
+            new ExportClassementExcelService().exporter(fichier.toPath(), filtreCourant(), categorieCourante());
+            new Alert(Alert.AlertType.INFORMATION, "Classements exportés : " + fichier.getName()).showAndWait();
+        } catch (IOException e) {
+            new Alert(Alert.AlertType.ERROR,
+                    "Impossible d'écrire le fichier. Fermez-le s'il est ouvert dans Excel.").showAndWait();
+        } catch (SQLException e) {
+            new Alert(Alert.AlertType.ERROR, "Erreur d'export : " + MessageErreurUtil.traduire(e)).showAndWait();
         }
     }
 

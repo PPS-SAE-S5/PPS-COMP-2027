@@ -1,33 +1,15 @@
 package com.pps.parapente.service;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
-import org.junit.jupiter.api.AfterEach;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
-import org.mockito.MockedConstruction;
-import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mockConstruction;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+import org.mockito.*;
+import static org.mockito.Mockito.*;
 
-import com.pps.parapente.dao.InscriptionDAO;
-import com.pps.parapente.dao.PiloteDAO;
-import com.pps.parapente.dao.ResultatDAO;
-import com.pps.parapente.model.BaremePoint;
-import com.pps.parapente.model.Epreuve;
-import com.pps.parapente.model.ModeCalcul;
-import com.pps.parapente.model.Pilote;
-import com.pps.parapente.model.Resultat;
-import com.pps.parapente.model.SensClassement;
+import com.pps.parapente.dao.*;
+import com.pps.parapente.model.*;
 
 class CalculServiceTest {
 

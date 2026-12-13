@@ -1,20 +1,20 @@
 package com.pps.parapente.service;
 
-import com.pps.parapente.dao.UtilisateurDAO;
-import com.pps.parapente.model.Utilisateur;
-import com.pps.parapente.util.SecuriteUtil;
-import com.pps.parapente.util.SessionManager;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.mockito.MockedConstruction;
-import org.mockito.MockedStatic;
-
 import java.sql.SQLException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import static org.mockito.ArgumentMatchers.any;
+import org.mockito.MockedConstruction;
+import org.mockito.MockedStatic;
 import static org.mockito.Mockito.*;
+
+import com.pps.parapente.dao.UtilisateurDAO;
+import com.pps.parapente.model.Utilisateur;
+import com.pps.parapente.util.SecuriteUtil;
+import com.pps.parapente.util.SessionManager;
 
 /**
  * Tests unitaires de AuthService.

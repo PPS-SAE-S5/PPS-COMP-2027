@@ -3,10 +3,7 @@ package com.pps.parapente.dao;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.UUID;
 
@@ -15,11 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.mockito.MockedStatic;
 import static org.mockito.Mockito.mockStatic;
 
-import com.pps.parapente.model.Categorie;
-import com.pps.parapente.model.Epreuve;
-import com.pps.parapente.model.ModeCalcul;
-import com.pps.parapente.model.Pilote;
-import com.pps.parapente.model.SensClassement;
+import com.pps.parapente.model.*;
 
 /**
  * Base commune des tests de DAO : chaque test travaille sur une base H2 en mémoire

@@ -15,6 +15,7 @@
             <Label text="Catégorie :"/>
             <ComboBox fx:id="comboFiltreCategorie" prefWidth="200"/>
             <Button text="Actualiser" styleClass="bouton-principal" onAction="#actualiser"/>
+            <Button text="Exporter en Excel" styleClass="bouton-secondaire" onAction="#exporterExcel"/>
         </HBox>
     </top>
     <center>

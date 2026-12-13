@@ -49,6 +49,13 @@ Modifications réalisées depuis la release 3.0, sur les branches `Dev-ordinateu
    - une ligne n'est jamais modifiée ni supprimée, ni sur l'ordinateur, ni en ligne (règles d'accès : lecture et ajout seulement)
 9. **Droits** : le bénévole n'a plus accès à la gestion des pilotes. Le compte `invité` n'apparaît plus dans la gestion des comptes et ne peut pas être supprimé.
 10. **Nettoyage du code** ([issue #61](https://github.com/PPS-SAE-S5/PPS-COMP-2027/issues/61)) : suppression des méthodes et réglages devenus inutiles, dont la synchronisation automatique au démarrage.
+11. **Réception d'une base en ligne vide** : "Base en ligne → application" n'est plus refusé quand la base en ligne est vide. Après confirmation, l'ordinateur devient vide lui aussi (pilotes, épreuves, inscriptions, résultats, planning) et le rapport le signale ; les comptes et l'historique des points sont conservés. Un planning en ligne vide vide aussi le planning local. L'envoi d'un ordinateur vide vers une base remplie reste refusé.
+12. **Bouton "Actualiser" du planning** : synchronise les journées et ateliers avec la base en ligne, sans se déconnecter.
+    - administrateur et responsable de l'épreuve : envoi des suppressions faites sur l'ordinateur, réception des modifications des autres appareils (la plus récente l'emporte), suppression des journées / ateliers supprimés en ligne par un autre appareil, puis envoi du planning de l'ordinateur
+    - bénévole et comité : réception seule, le planning de l'ordinateur devient identique à celui de la base en ligne
+    - les épreuves en ligne sont reçues au passage (fusion, sans suppression) pour que les ateliers retrouvent leurs épreuves ; une épreuve pas encore en ligne n'est pas envoyée avec son atelier (un message le signale)
+    - sans réseau, le planning de l'ordinateur est relu et un message l'indique
+    - base locale : colonne `en_ligne` sur `journees` et `ateliers`, nouvelle table `planning_suppressions` (ajoutées par `schema.sql` au démarrage, données conservées)
 
 ## Nouveautés version 1.2
 
@@ -92,7 +99,7 @@ Contenu de la [release 2.0](https://github.com/PPS-SAE-S5/PPS-COMP-2027/releases
    - "application → base en ligne" (comme `git push`) : la base en ligne devient identique à l'application
    - "Fusionner" : ancien comportement, ne supprime jamais rien
 
-   Les deux boutons "sens unique" **suppriment** ce qui n'existe pas de l'autre côté (pilotes, épreuves, inscriptions, résultats **et comptes utilisateurs**) et demandent une confirmation. Le compte `admin` n'est jamais supprimé, ni le compte connecté. Garde-fou : une base vide en face d'une base remplie est refusée.
+   Les deux boutons "sens unique" **suppriment** ce qui n'existe pas de l'autre côté (pilotes, épreuves, inscriptions, résultats **et comptes utilisateurs**) et demandent une confirmation. Le compte `admin` n'est jamais supprimé, ni le compte connecté. Garde-fou : l'envoi d'une base vide vers une base remplie est refusé. La réception d'une base en ligne vide est autorisée après confirmation (l'ordinateur est vidé, comptes et historique conservés).
    **Pour supprimer quelque chose partout** : supprimez-le sur un appareil, puis lancez "application → base en ligne". Sur les autres appareils, lancez ensuite "base en ligne → application".
 3. **Synchronisation automatique au démarrage en réception seule** : elle récupère les nouveautés sans rien envoyer ni supprimer. Avant, un ordinateur resté en retard pouvait renvoyer en ligne des données supprimées entre-temps et les faire réapparaître partout.
 4. **Fenêtre** : la fenêtre ne change plus de taille ni de position à chaque changement d'écran (une seule scène, dont seul le contenu est remplacé).

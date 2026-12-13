@@ -1,13 +1,11 @@
 package com.pps.parapente.util;
 
-import com.pps.parapente.model.Categorie;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
+
+import com.pps.parapente.model.Categorie;
 
 /**
  * Tests unitaires de CategorieConfig.

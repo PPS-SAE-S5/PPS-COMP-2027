@@ -3,6 +3,7 @@ import com.pps.parapente.util.MessageErreurUtil;
 
 import com.pps.parapente.model.Categorie;
 import com.pps.parapente.model.Pilote;
+import com.pps.parapente.service.ImportPilotesService;
 import com.pps.parapente.service.PiloteService;
 import com.pps.parapente.util.CategorieConfig;
 import com.pps.parapente.util.SceneManager;
@@ -11,7 +12,10 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.stage.FileChooser;
 
+import java.io.File;
+import java.io.IOException;
 import java.sql.SQLException;
 
 public class GestionPilotesController {
@@ -204,6 +208,44 @@ public class GestionPilotesController {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+    
+    /** Import des réponses au formulaire d'inscription (issue #48). */
+    @FXML
+    private void importerExcel() {
+        FileChooser choix = new FileChooser();
+        choix.setTitle("Importer des pilotes");
+        choix.getExtensionFilters().add(new FileChooser.ExtensionFilter("Classeur Excel (*.xlsx)", "*.xlsx"));
+        File fichier = choix.showOpenDialog(tablePilotes.getScene().getWindow());
+        if (fichier == null) return;
+        try {
+            ImportPilotesService.Bilan bilan = new ImportPilotesService().importer(fichier.toPath());
+            viderFormulaire();
+            chargerDonnees();
+            afficherBilan(bilan);
+        } catch (IllegalArgumentException e) {
+            afficherErreur(e.getMessage());
+        } catch (IOException e) {
+            afficherErreur("Impossible de lire ce fichier. Vérifiez qu'il s'agit d'un classeur .xlsx.");
+        } catch (SQLException e) {
+            afficherErreur("Erreur d'import : " + MessageErreurUtil.traduire(e));
+        }
+    }
+
+    private void afficherBilan(ImportPilotesService.Bilan bilan) {
+        Alert alerte = new Alert(Alert.AlertType.INFORMATION);
+        alerte.setTitle("Import des pilotes");
+        alerte.setHeaderText(bilan.ajoutes() + " pilote(s) ajouté(s), " + bilan.ignores().size()
+                + " ignoré(s), " + bilan.erreurs().size() + " en erreur.");
+        java.util.List<String> details = new java.util.ArrayList<>(bilan.erreurs());
+        details.addAll(bilan.ignores());
+        if (!details.isEmpty()) {
+            TextArea zone = new TextArea(String.join("\n", details));
+            zone.setEditable(false);
+            zone.setWrapText(true);
+            alerte.getDialogPane().setContent(zone);
+        }
+        alerte.showAndWait();
     }
 
     @FXML

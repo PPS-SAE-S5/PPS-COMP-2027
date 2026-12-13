@@ -8,9 +8,13 @@ import com.pps.parapente.model.Role;
 import com.pps.parapente.model.Utilisateur;
 import com.pps.parapente.service.ExportPdfService;
 import com.pps.parapente.service.PlanningService;
+import com.pps.parapente.sync.RapportSync;
+import com.pps.parapente.sync.SyncConfig;
+import com.pps.parapente.sync.SyncService;
 import com.pps.parapente.util.MessageErreurUtil;
 import com.pps.parapente.util.SceneManager;
 import com.pps.parapente.util.SessionManager;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
@@ -26,6 +30,8 @@ import java.io.File;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,6 +53,8 @@ public class PlanningController {
     @FXML private ListView<Epreuve> listeNonAffectees;
     @FXML private Label labelResume;
     @FXML private Button boutonExportPdf;
+    @FXML private Button boutonActualiser;
+    @FXML private Label labelSynchro;
 
     private final PlanningService planningService = new PlanningService();
     private final ExportPdfService exportPdfService = new ExportPdfService();
@@ -510,6 +518,63 @@ public class PlanningController {
                 }
             }
         });
+    }
+
+    /* action : synchronisation du planning avec la base en ligne */
+
+    @FXML
+    private void actualiser() {
+        SyncConfig config = SyncConfig.charger();
+        if (!config.estConfigure()) {
+            rafraichir();
+            labelSynchro.setText("Planning de cet ordinateur affiché : la base en ligne n'est pas configurée.");
+            return;
+        }
+        boolean envoyer = peutModifier;
+        boutonActualiser.setDisable(true);
+        labelSynchro.setText(envoyer ? "Synchronisation du planning avec la base en ligne…" : "Réception du planning en ligne…");
+        Thread tache = new Thread(() -> {
+            String message;
+            boolean echec = false;
+            try {
+                RapportSync rapport = new SyncService(config).actualiserPlanning(envoyer);
+                message = resumePlanning(rapport, envoyer);
+            } catch (Exception e) {
+                echec = true;
+                message = "Base en ligne non consultée (" + MessageErreurUtil.traduire(e).trim()
+                        + ") : affichage du planning de cet ordinateur."
+                        + (envoyer ? " Vos modifications seront envoyées au prochain « Actualiser »." : "");
+            }
+            String texte = message;
+            boolean enErreur = echec;
+            Platform.runLater(() -> {
+                boutonActualiser.setDisable(false);
+                rafraichir();
+                labelSynchro.setText(texte);
+                labelSynchro.setStyle(enErreur
+                        ? "-fx-text-fill:#c0392b; -fx-font-size:12px;"
+                        : "-fx-text-fill:#566779; -fx-font-size:12px;");
+            });
+        }, "planning-en-ligne");
+        tache.setDaemon(true);
+        tache.start();
+    }
+
+    /** exemple : "Planning synchronisé (13/12/2026 15:40) : 2 reçus, 5 envoyés, 1 supprimé (journées + ateliers)." */
+    private static String resumePlanning(RapportSync r, boolean envoie) {
+        List<String> morceaux = new java.util.ArrayList<>();
+        morceaux.add(nombre(r.planningRecu, "reçu", "reçus"));
+        if (envoie) morceaux.add(nombre(r.planningEnvoye, "envoyé", "envoyés"));
+        if (r.planningSupprime > 0) morceaux.add(nombre(r.planningSupprime, "supprimé", "supprimés"));
+        String date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        String texte = (envoie ? "Planning synchronisé (" : "Planning reçu (") + date + ") : "
+                + String.join(", ", morceaux) + " (journées + ateliers).";
+        if (r.avertissement != null && !r.avertissement.isBlank()) texte += "\n⚠ " + r.avertissement;
+        return texte;
+    }
+
+    private static String nombre(int n, String singulier, String pluriel) {
+        return n + " " + (n > 1 ? pluriel : singulier);
     }
 
     /* divers */ 

@@ -1,9 +1,8 @@
 package com.pps.parapente.model;
 
+import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Tests des énumérations du modèle : lecture des codes de la base, libellés et filtres de classement. */
 class EnumsModelTest {

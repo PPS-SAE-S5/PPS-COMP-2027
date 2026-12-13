@@ -1,23 +1,16 @@
 package com.pps.parapente.service;
 
-import com.pps.parapente.dao.PlanningDAO;
-import com.pps.parapente.model.Atelier;
-import com.pps.parapente.model.Creneau;
-import com.pps.parapente.model.Epreuve;
-import com.pps.parapente.model.Journee;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.mockito.MockedConstruction;
-
 import java.sql.SQLException;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.*;
 import static org.mockito.ArgumentMatchers.any;
+import org.mockito.MockedConstruction;
 import static org.mockito.Mockito.*;
+
+import com.pps.parapente.dao.PlanningDAO;
+import com.pps.parapente.model.*;
 
 /**
  * Tests unitaires de PlanningService.
@@ -168,8 +161,6 @@ class PlanningServiceTest {
     }
 
     @Test
-    @Disabled("Bug connu : erreursHoraires(null, ...) ou (..., null) lève une NullPointerException "
-            + "(heureDebut.trim() dans le message d'erreur). À réactiver une fois corrigé.")
     @DisplayName("erreursHoraires : valeur null => erreur de format, sans exception")
     void erreursHoraires_nullNeLevePasDException() {
         List<String> erreurs = assertDoesNotThrow(() -> PlanningService.erreursHoraires(null, "10:30"));

@@ -93,8 +93,13 @@ CREATE TABLE IF NOT EXISTS resultats (
 );
 
 -- Compte administrateur par défaut créé au premier lancement (identifiant: admin / mdp: admin123)
-MERGE INTO utilisateurs (id, identifiant, mot_de_passe, role, actif) KEY(id)
-VALUES (1, 'admin', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'ADMINISTRATEUR', TRUE);
+-- Créé seulement s'il n'existe pas : son mot de passe n'est plus remis à admin123 à chaque lancement.
+-- Pas d'id imposé : avec H2 2.x, un id inséré à la main ne fait pas avancer le compteur AUTO_INCREMENT,
+-- et le compte suivant (invité) recevait aussi l'id 1 : l'application plantait sur une base neuve.
+-- 07/12/2026 IMPORTANT : RETIRER LA CREATION DU COMPTE ADMIN QUAND ON AURA LA RELEASE FINALE
+INSERT INTO utilisateurs (identifiant, mot_de_passe, role, actif)
+SELECT 'admin', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'ADMINISTRATEUR', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM utilisateurs WHERE LOWER(identifiant) = 'admin');
 
 -- Compte invité par défaut (identifiant: invité / mdp: invitationPPS), utilisé par le bouton "Non, je veux uniquement suivre le classement"
 MERGE INTO utilisateurs (identifiant, mot_de_passe, role, actif) KEY(identifiant)
@@ -217,6 +222,20 @@ CREATE TABLE IF NOT EXISTS atelier_epreuves (
     FOREIGN KEY (atelier_id) REFERENCES ateliers(id) ON DELETE CASCADE,
     FOREIGN KEY (epreuve_id) REFERENCES epreuves(id) ON DELETE CASCADE,
     UNIQUE(epreuve_id)
+);
+
+-- ============================================================
+-- Bouton « Actualiser » du planning (synchronisation des journées et ateliers)
+-- "en_ligne" : la journée / l'atelier est déjà dans la base en ligne (reçu ou envoyé). S'il n'y est plus
+--              ensuite, c'est qu'un autre appareil l'a supprimé : il est supprimé ici aussi.
+-- "planning_suppressions" : journées / ateliers supprimés sur cet ordinateur et pas encore supprimés en ligne.
+-- ============================================================
+ALTER TABLE journees ADD COLUMN IF NOT EXISTS en_ligne BOOLEAN DEFAULT FALSE;
+ALTER TABLE ateliers ADD COLUMN IF NOT EXISTS en_ligne BOOLEAN DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS planning_suppressions (
+    uuid            VARCHAR(36) PRIMARY KEY,
+    type            VARCHAR(10) NOT NULL                    -- JOURNEE ou ATELIER
 );
 
 -- ============================================================
