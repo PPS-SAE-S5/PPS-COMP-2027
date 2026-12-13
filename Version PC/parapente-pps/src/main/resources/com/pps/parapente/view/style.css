@@ -325,3 +325,23 @@
 .etat-gris {
     -fx-background-color: #7f8c8d;
 }
+
+/* Champ mot de passe avec bouton afficher/cacher */
+.champ-avec-oeil {
+    -fx-padding: 4 36 4 7;
+}
+
+.bouton-oeil {
+    -fx-background-color: transparent;
+    -fx-padding: 2 8 2 8;
+    -fx-cursor: hand;
+}
+
+.bouton-oeil .icone-oeil {
+    -fx-fill: #7f8c8d;
+}
+
+.bouton-oeil:hover .icone-oeil,
+.bouton-oeil:selected .icone-oeil {
+    -fx-fill: #1b3a5c;
+}

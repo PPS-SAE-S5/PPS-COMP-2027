@@ -26,7 +26,13 @@
                 <TextField fx:id="champIdentifiant" promptText="ex: Benevole01Adam"/>
 
                 <Label text="Mot de passe" styleClass="champ-formulaire"/>
-                <PasswordField fx:id="champMotDePasse" promptText="********" onAction="#seConnecter"/>
+                <!-- Mot de passe : champ masqué et champ en clair superposés, l'œil passe de l'un à l'autre -->
+                <StackPane>
+                    <PasswordField fx:id="champMotDePasse" promptText="********" onAction="#seConnecter" styleClass="champ-avec-oeil"/>
+                    <TextField fx:id="champMotDePasseVisible" promptText="********" onAction="#seConnecter" styleClass="champ-avec-oeil" visible="false"/>
+                    <ToggleButton fx:id="boutonOeil" styleClass="bouton-oeil" focusTraversable="false"
+                                  StackPane.alignment="CENTER_RIGHT" onAction="#basculerMotDePasse"/>
+                </StackPane>
 
                 <Label fx:id="labelErreur" styleClass="erreur" wrapText="true" managed="false" visible="false"/>
 
