@@ -65,6 +65,36 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
         return rapport
     }
 
+    /**
+     * Bouton "Actualiser" du planning de la compétition (journées, ateliers et leurs épreuves)
+     */
+    suspend fun actualiserPlanning(envoyer: Boolean): RapportSync {
+        val rapport = RapportSync()
+        client.ping()
+        db.withTransaction {
+            ecraser = false
+            tirerEpreuves(rapport)
+            completerIdsSupabase()
+            // null : les tables du planning n'existent pas encore en ligne -> avertissement, rien d'autre
+            val distant = lireUuidsPlanningDistant()
+            if (distant == null) {
+                rapport.ajouterAvertissement(messagePlanningAbsent)
+            } else if (envoyer) {
+                pousserSuppressionsPlanning(rapport)
+                // Relu après l'envoi des suppressions : c'est l'état en ligne auquel on se compare
+                val apres = lireUuidsPlanningDistant() ?: distant
+                tirerPlanning(rapport)
+                supprimerPlanningSupprimeEnLigne(rapport, apres.first, apres.second)
+                pousserPlanning(rapport)
+            } else {
+                ecraser = true
+                try { tirerPlanning(rapport) } finally { ecraser = false }
+                supprimerPlanningLocalAbsentDuDistant(rapport, distant.first, distant.second)
+            }
+        }
+        return rapport
+    }
+
     /** Bouton du bandeau de la gestion des comptes : envoie les comptes créés ou modifiés ici. */
     suspend fun envoyerComptesAEnvoyer(): RapportSync {
         val rapport = RapportSync()
@@ -170,7 +200,10 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                 }
 
                 // Journées et ateliers supprimés en ligne : supprimés ici aussi.
-                if (planningDistant != null) supprimerPlanningLocalAbsentDuDistant(rapport, planningDistant.first, planningDistant.second)
+                if (planningDistant != null) {
+                    supprimerPlanningLocalAbsentDuDistant(rapport, planningDistant.first, planningDistant.second)
+                    dao.viderSuppressionsPlanning() // l'appareil est maintenant identique à la base en ligne
+                }
 
                 // Inscriptions / résultats isolés absents en ligne (pilote et épreuve existent encore).
                 val pilotesParId = dao.tousPilotes().associateBy { it.id }
@@ -222,7 +255,10 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
             pousserResultats(rapport, seulementAEnvoyer = false)
             pousserHistoriqueSecurise(rapport)
             supprimerDistantAbsentsDuLocal(rapport)
-            if (planningEnvoye) supprimerPlanningDistantAbsentDuLocal(rapport)
+            if (planningEnvoye) {
+                supprimerPlanningDistantAbsentDuLocal(rapport)
+                dao.viderSuppressionsPlanning() // la base en ligne est maintenant identique à l'appareil
+            }
         }
         return rapport
     }
@@ -669,10 +705,14 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
     private suspend fun tirerPlanning(rapport: RapportSync) {
         val journees = client.recuperer("journees", "*")
         val ateliers = client.recuperer("ateliers", "*,journees(uuid),atelier_epreuves(ordre,epreuves(uuid))")
+        // Journées/ateliers supprimés ici et pas encore supprimés en ligne : on ne les recopie pas
+        // (sauf en réception « miroir », où l'appareil doit devenir identique à la base en ligne).
+        val supprimesIci = if (ecraser) emptySet<String>() else dao.suppressionsPlanning().map { cle(it.uuid) }.toSet()
 
         for (i in 0 until journees.length()) {
             val r = journees.getJSONObject(i)
             val uuid = r.getString("uuid")
+            if (cle(uuid) in supprimesIci) continue
             val majDistante = lireInstant(r, "updated_at")
             val date = r.texteOuNull("date_journee")?.takeIf { it.isNotBlank() }
             val local = dao.journeeParUuid(uuid)
@@ -681,16 +721,18 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                     dao.majJournee(
                         local.copy(
                             nom = r.getString("nom"), dateJournee = date, ordre = r.optInt("ordre", 0),
-                            updatedAt = majDistante ?: System.currentTimeMillis()
+                            updatedAt = majDistante ?: System.currentTimeMillis(), enLigne = true
                         )
                     )
                     rapport.planningRecu++
+                } else if (!local.enLigne) {
+                    dao.marquerJourneeEnLigne(local.id)
                 }
             } else {
                 dao.insererJournee(
                     JourneeEntity(
                         uuid = uuid, nom = r.getString("nom"), dateJournee = date, ordre = r.optInt("ordre", 0),
-                        updatedAt = majDistante ?: System.currentTimeMillis()
+                        updatedAt = majDistante ?: System.currentTimeMillis(), enLigne = true
                     )
                 )
                 rapport.planningRecu++
@@ -702,6 +744,7 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
             val journeeEmb = r.optJSONObject("journees") ?: continue
             val journeeLocale = dao.journeeParUuid(journeeEmb.texteOuNull("uuid") ?: continue) ?: continue
             val uuid = r.getString("uuid")
+            if (cle(uuid) in supprimesIci) continue
             val majDistante = lireInstant(r, "updated_at")
             val local = dao.atelierParUuid(uuid)
             var atelierId: Int? = null
@@ -713,11 +756,14 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                             journeeId = journeeLocale.id, nom = r.getString("nom"), creneau = r.getString("creneau"),
                             heureDebut = r.texteOuNull("heure_debut"), heureFin = r.texteOuNull("heure_fin"),
                             lieu = r.texteOuNull("lieu"), responsable = r.texteOuNull("responsable"),
-                            ordre = r.optInt("ordre", 0), updatedAt = majDistante ?: System.currentTimeMillis()
+                            ordre = r.optInt("ordre", 0), updatedAt = majDistante ?: System.currentTimeMillis(),
+                            enLigne = true
                         )
                     )
                     atelierId = local.id
                     rapport.planningRecu++
+                } else if (!local.enLigne) {
+                    dao.marquerAtelierEnLigne(local.id)
                 }
             } else {
                 atelierId = dao.insererAtelier(
@@ -725,7 +771,8 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                         uuid = uuid, journeeId = journeeLocale.id, nom = r.getString("nom"), creneau = r.getString("creneau"),
                         heureDebut = r.texteOuNull("heure_debut"), heureFin = r.texteOuNull("heure_fin"),
                         lieu = r.texteOuNull("lieu"), responsable = r.texteOuNull("responsable"),
-                        ordre = r.optInt("ordre", 0), updatedAt = majDistante ?: System.currentTimeMillis()
+                        ordre = r.optInt("ordre", 0), updatedAt = majDistante ?: System.currentTimeMillis(),
+                        enLigne = true
                     )
                 ).toInt()
                 rapport.planningRecu++
@@ -760,6 +807,7 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                 put("updated_at", versIso(j.updatedAt))
             }
             idJourneeDistant[j.id] = client.envoyer("journees", payload, "uuid").getInt("id")
+            dao.marquerJourneeEnLigne(j.id)
             rapport.planningEnvoye++
         }
 
@@ -767,6 +815,7 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
         val epreuvesParId = dao.toutesEpreuves().associateBy { it.id } // relues APRÈS l'envoi des épreuves : supabaseId à jour
         val liensLocaux = dao.tousLiensAtelier().groupBy { it.atelierId }
         val liensParAtelierDistant = linkedMapOf<Int, List<IntArray>>() // id Supabase de l'atelier -> [(id Supabase épreuve, ordre)]
+        var epreuvesPasEnLigne = 0
         for (a in dao.tousAteliers()) {
             val journeeDistantId = idJourneeDistant[a.journeeId] ?: continue
             val payload = JSONObject().apply {
@@ -782,10 +831,19 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
                 put("updated_at", versIso(a.updatedAt))
             }
             val atelierDistantId = client.envoyer("ateliers", payload, "uuid").getInt("id")
+            dao.marquerAtelierEnLigne(a.id)
             rapport.planningEnvoye++
-            liensParAtelierDistant[atelierDistantId] = (liensLocaux[a.id] ?: emptyList())
-                .sortedBy { it.ordre }
-                .mapNotNull { l -> epreuvesParId[l.epreuveId]?.supabaseId?.let { sid -> intArrayOf(sid, l.ordre) } }
+            val liens = (liensLocaux[a.id] ?: emptyList()).sortedBy { it.ordre }
+            liensParAtelierDistant[atelierDistantId] =
+                liens.mapNotNull { l -> epreuvesParId[l.epreuveId]?.supabaseId?.let { sid -> intArrayOf(sid, l.ordre) } }
+            epreuvesPasEnLigne += liens.size - liensParAtelierDistant.getValue(atelierDistantId).size
+        }
+        if (epreuvesPasEnLigne > 0) {
+            rapport.ajouterAvertissement(
+                (if (epreuvesPasEnLigne == 1) "1 épreuve placée dans un atelier n'est pas encore en ligne : elle n'a pas été envoyée avec l'atelier."
+                else "$epreuvesPasEnLigne épreuves placées dans des ateliers ne sont pas encore en ligne : elles n'ont pas été envoyées avec leurs ateliers.") +
+                    " Faites une synchronisation complète (écran « Synchronisation en ligne »)."
+            )
         }
 
         // 3) Épreuves des ateliers : on efface d'abord TOUS les anciens liens concernés (côté atelier ET côté épreuve,
@@ -860,6 +918,53 @@ class SyncService(private val db: AppDatabase, config: SyncConfig) {
             }
             client.supprimerOu("journees", "id=eq.$id")
             rapport.planningSupprime++
+        }
+    }
+
+    /**
+     * Envoie en ligne les suppressions de journées et d'ateliers faites sur cet appareil (ateliers d'abord),
+     * puis les oublie. Supprimer en ligne un élément qui n'y est plus (ou n'y a jamais été) ne fait rien.
+     */
+    private suspend fun pousserSuppressionsPlanning(rapport: RapportSync) {
+        val suppressions = dao.suppressionsPlanning().sortedBy { if (it.type == PlanningSuppressionEntity.ATELIER) 0 else 1 }
+        for (s in suppressions) {
+            val uuid = java.net.URLEncoder.encode(s.uuid.trim(), "UTF-8")
+            if (s.type == PlanningSuppressionEntity.ATELIER) {
+                val lignes = client.recupererOu("ateliers", "id", "uuid=eq.$uuid")
+                for (i in 0 until lignes.length()) {
+                    val id = lignes.getJSONObject(i).getInt("id")
+                    supprimerLiensPlanningDistants("atelier_id=eq.$id")
+                    client.supprimerOu("ateliers", "id=eq.$id")
+                    rapport.planningSupprime++
+                }
+            } else {
+                val lignes = client.recupererOu("journees", "id", "uuid=eq.$uuid")
+                for (i in 0 until lignes.length()) {
+                    val id = lignes.getJSONObject(i).getInt("id")
+                    val enfants = client.recupererOu("ateliers", "id", "journee_id=eq.$id")
+                    for (k in 0 until enfants.length()) {
+                        val atelierId = enfants.getJSONObject(k).getInt("id")
+                        supprimerLiensPlanningDistants("atelier_id=eq.$atelierId")
+                        client.supprimerOu("ateliers", "id=eq.$atelierId")
+                    }
+                    client.supprimerOu("journees", "id=eq.$id")
+                    rapport.planningSupprime++
+                }
+            }
+            dao.oublierSuppressionPlanning(s.uuid)
+        }
+    }
+
+    /**
+     * Supprime ici les journées et ateliers qui étaient déjà en ligne (enLigne) et n'y sont plus :
+     * un autre appareil les a supprimés. Ceux créés ici et jamais envoyés sont gardés (ils vont partir).
+     */
+    private suspend fun supprimerPlanningSupprimeEnLigne(rapport: RapportSync, uuidsJournees: Set<String>, uuidsAteliers: Set<String>) {
+        for (a in dao.tousAteliers()) {
+            if (a.enLigne && cle(a.uuid) !in uuidsAteliers) { dao.supprimerAtelier(a.id); rapport.planningSupprime++ }
+        }
+        for (j in dao.toutesJournees()) {
+            if (j.enLigne && cle(j.uuid) !in uuidsJournees) { dao.supprimerJournee(j.id); rapport.planningSupprime++ }
         }
     }
 

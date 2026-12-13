@@ -140,7 +140,7 @@ fun PpsApp(repo: Repository, db: AppDatabase, syncConfig: SyncConfig) {
                 SyncScreen(db, syncConfig, Role.valueOf(u.role), onBack = versDashboard)
             else LaunchedEffect(Unit) { ecran = Ecran.Dashboard }
         Ecran.Planning -> PlanningScreen(
-            repo, Role.valueOf(u.role), onBack = versDashboard,
+            repo, db, syncConfig, Role.valueOf(u.role), onBack = versDashboard,
             onAtelier = { atelier, journeeId -> ecran = Ecran.AtelierForm(atelier, journeeId) }
         )
         is Ecran.AtelierForm -> AtelierFormScreen(repo, courant.atelier, courant.journeeId, onTermine = { ecran = Ecran.Planning })

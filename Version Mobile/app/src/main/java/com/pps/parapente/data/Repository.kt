@@ -504,9 +504,27 @@ class Repository(private val db: AppDatabase) {
     }
 
     /** Supprime la journée et ses ateliers ; les épreuves ne sont pas supprimées (elles redeviennent « à placer »). */
-    suspend fun supprimerJournee(id: Int) = dao.supprimerJournee(id)
+    suspend fun supprimerJournee(id: Int) {
+        db.withTransaction {
+            // Suppressions mémorisées pour être envoyées en ligne par le bouton « Actualiser » du planning
+            for (a in dao.ateliersDeJournee(id)) {
+                dao.noterSuppressionPlanning(PlanningSuppressionEntity(a.uuid, PlanningSuppressionEntity.ATELIER))
+            }
+            dao.toutesJournees().firstOrNull { it.id == id }?.let {
+                dao.noterSuppressionPlanning(PlanningSuppressionEntity(it.uuid, PlanningSuppressionEntity.JOURNEE))
+            }
+            dao.supprimerJournee(id)
+        }
+    }
 
-    suspend fun supprimerAtelier(id: Int) = dao.supprimerAtelier(id)
+    suspend fun supprimerAtelier(id: Int) {
+        db.withTransaction {
+            dao.tousAteliers().firstOrNull { it.id == id }?.let {
+                dao.noterSuppressionPlanning(PlanningSuppressionEntity(it.uuid, PlanningSuppressionEntity.ATELIER))
+            }
+            dao.supprimerAtelier(id)
+        }
+    }
 
     /** Crée ou met à jour un atelier et fixe la liste ordonnée de ses épreuves (une épreuve = un seul atelier). */
     suspend fun sauverAtelier(a: AtelierEntity, epreuves: List<EpreuveEntity>) {

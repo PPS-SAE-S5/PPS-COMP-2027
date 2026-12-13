@@ -11,9 +11,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         UtilisateurEntity::class, PiloteEntity::class, EpreuveEntity::class,
         ParametreEntity::class, BaremeEntity::class, InscriptionEntity::class, ResultatEntity::class,
-        JourneeEntity::class, AtelierEntity::class, AtelierEpreuveEntity::class, HistoriquePointEntity::class
+        JourneeEntity::class, AtelierEntity::class, AtelierEpreuveEntity::class, HistoriquePointEntity::class,
+        PlanningSuppressionEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -75,12 +76,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Version 7 : synchronisation du planning par le bouton « Actualiser ». Journées et ateliers savent s'ils
+         * sont déjà en ligne, et les suppressions faites ici sont gardées jusqu'à leur envoi. Données conservées.
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `journees` ADD COLUMN `enLigne` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `ateliers` ADD COLUMN `enLigne` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `planning_suppressions` (`uuid` TEXT NOT NULL, `type` TEXT NOT NULL, PRIMARY KEY(`uuid`))")
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext, AppDatabase::class.java, "pps_championnat.db"
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     // Reste de secours pour une très vieille base (version 1) : on la recrée.
                     .fallbackToDestructiveMigration()
                     .addCallback(object : Callback() {
