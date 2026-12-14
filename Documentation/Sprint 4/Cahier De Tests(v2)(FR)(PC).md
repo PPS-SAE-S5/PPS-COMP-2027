@@ -23,11 +23,11 @@ Ce cahier permet de vérifier que les règles de calcul des points, les validati
 
 | | Éléments |
 |---|---|
-| **Testé (services)** | `CalculService`, `ClassementService`, `EpreuveService`, `PiloteService`, `PlanningService`, `SuiviParticipantService`, `AuthService`, `ExportPdfService` |
+| **Testé (services)** | `CalculService`, `ClassementService`, `EpreuveService`, `PiloteService`, `PlanningService`, `SuiviParticipantService`, `AuthService`, `ExportPdfService`, `ChargementDonneesService`, `CreationCompteService`,`RappelSynchroService`, `SuppressionCompteService`, `VerificationCompteService` |
 | **Testé (DAO)** | `EpreuveDAO`, `HistoriqueDAO`, `InscriptionDAO`, `PiloteDAO`, `PlanningDAO`, `ResultatDAO`, `UtilisateurDAO`, `DatabaseManager` (dossier de données) |
-| **Testé (utilitaires)** | `CategorieConfig`, `MessageErreurUtil`, `PdfSimple`, `SecuriteUtil` `SessionManager` |
-| **Testé (modèle)** | `HistoriquePoint`, `Pilote`, `Resultat`, `Categorie`, `TypeActionPoints`, `FiltreGenre`, `FiltreCategorie`, `Role`, `Creneau` |
-| **Testé (synchronisation)** | `SupabaseClient`, `SyncConfig`, `RapportSync` |
+| **Testé (utilitaires)** | `CategorieConfig`, `MessageErreurUtil`, `PdfSimple`, `SecuriteUtil` `SessionManager`, `MessageDemarrage`, `Xlsx`, `SponsorConfig` |
+| **Testé (modèle)** | `HistoriquePoint`, `Pilote`, `Resultat`, `Categorie`, `TypeActionPoints`, `FiltreGenre`, `FiltreCategorie`, `Role`, `Creneau`, `Sponsor` |
+| **Testé (synchronisation)** | `SupabaseClient`, `SyncConfig`, `RapportSync`, `ComparaisonBase`, `CompteDistant`, `ComptesSupabase`|
 | **Non testé pour le moment** | `SyncService` (logique de synchronisation Supabase), contrôleurs JavaFX, `SceneManager`, application mobile |
 
 ## 2. Environnement
@@ -153,7 +153,12 @@ Chaque test repart d'un état vierge : les tests sont indépendants.
 | `SupabaseClient` | `SupabaseClientTest` | 13 | Requêtes GET, POST (upsert, insertion), DELETE, en-têtes, erreurs HTTP |
 | `Xlsx` | `XlsxTest` | 2 | Écriture puis relecture d'un classeur, fichier invalide |
 | `ImportPilotesService` | `ImportPilotesServiceTest` | 2 | Lecture de l'année de naissance, colonnes obligatoires |
-| **Total** | | **411** |  |
+| `SponsorConfig` | `SponsorConfigTest` | 8 |  |
+| `MessageDemarrage` | `MessageDemarrageTest` | 2 |  |
+| `ComparaisonBase` | `ComparaisonBaseTest` | 9 |  |
+| `CompteDistant` | `CompteDistantTest` | 4 |  |
+| `ComptesSupabase` | `ComptesSupabaseTest` | 7 |  |
+| **Total** | | **494** |  |
 
 Nombres issus de la dernière exécution de `mvn test`, à mettre à jour après chaque ajout.
 
