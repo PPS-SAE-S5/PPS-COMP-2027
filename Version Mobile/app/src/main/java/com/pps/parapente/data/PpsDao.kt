@@ -9,7 +9,7 @@ import androidx.room.Update
 @Dao
 interface PpsDao {
 
-    // Utilisateurs
+    // ---------- Utilisateurs ----------
     @Query("SELECT * FROM utilisateurs WHERE identifiant = :identifiant AND actif = 1 LIMIT 1")
     suspend fun utilisateurParIdentifiant(identifiant: String): UtilisateurEntity?
 
@@ -236,25 +236,6 @@ interface PpsDao {
 
     @Query("SELECT * FROM epreuves WHERE actif = 1 AND (id NOT IN (SELECT epreuveId FROM atelier_epreuves) OR id IN (SELECT epreuveId FROM atelier_epreuves WHERE atelierId = :atelierId)) ORDER BY ordre, id")
     suspend fun epreuvesDisponibles(atelierId: Int): List<EpreuveEntity>
-
-    // Planning : état en ligne et suppressions à envoyer
-    @Query("UPDATE journees SET enLigne = 1 WHERE id = :id")
-    suspend fun marquerJourneeEnLigne(id: Int)
-
-    @Query("UPDATE ateliers SET enLigne = 1 WHERE id = :id")
-    suspend fun marquerAtelierEnLigne(id: Int)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun noterSuppressionPlanning(s: PlanningSuppressionEntity)
-
-    @Query("SELECT * FROM planning_suppressions")
-    suspend fun suppressionsPlanning(): List<PlanningSuppressionEntity>
-
-    @Query("DELETE FROM planning_suppressions WHERE uuid = :uuid")
-    suspend fun oublierSuppressionPlanning(uuid: String)
-
-    @Query("DELETE FROM planning_suppressions")
-    suspend fun viderSuppressionsPlanning()
 
     @Query("SELECT COUNT(*) FROM epreuves WHERE actif = 1")
     suspend fun compterEpreuvesActives(): Int

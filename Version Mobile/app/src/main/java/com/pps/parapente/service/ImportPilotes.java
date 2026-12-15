@@ -24,8 +24,11 @@ import java.util.Set;
  *  - licence, nom et prénom sont obligatoires ;
  *  - un pilote déjà présent est mis à jour avec les seules cellules renseignées du fichier ;
  *  - le numéro de pilote (dossard) doit rester unique : une ligne qui créerait un doublon est ignorée ;
- *  - la catégorie vient de la colonne « Catégorie » ; sans cette colonne, elle est déduite du numéro de pilote
- *    (règle des numéros open) pour un nouveau pilote ou quand son numéro change.
+ *  - la catégorie vient de la réponse à « Etes-vous pompier ? » du formulaire Google (oui = pompier, non = open) ou
+ *    d'une colonne « Catégorie » ; sans l'une ni l'autre, elle est déduite du numéro de pilote (règle des numéros open)
+ *    pour un nouveau pilote ou quand son numéro change. La réponse du formulaire l'emporte sur la règle des numéros.
+ *  - le tableau attendu est l'export Excel des réponses du formulaire Google (colonne « Horodateur » ignorée) ; les
+ *    anciens titres de colonnes (« N° de licence », « Catégorie »...) restent reconnus.
  */
 public final class ImportPilotes {
 
@@ -75,49 +78,52 @@ public final class ImportPilotes {
 
     private enum Champ {
         LICENCE("N° de licence"), NUMERO("N° de pilote"), NOM("Nom"), PRENOM("Prénom"), DEPARTEMENT("Département"),
-        POIDS("Poids"), EMAIL("Email"), ANNEE("Année de naissance"), GENRE("Genre"), CATEGORIE("Catégorie");
+        POIDS("Poids"), EMAIL("Email"), ANNEE("Année de naissance"), GENRE("Genre"), CATEGORIE("Catégorie"),
+        POMPIER("Pompier (oui / non)");
 
         final String libelle;
         Champ(String libelle) { this.libelle = libelle; }
     }
 
-    /** En-têtes du modèle Excel (même ordre que la fiche pilote). */
+    /** En-têtes du modèle Excel : exactement ceux de l'export des réponses du formulaire Google. */
     public static final String[] EN_TETES_MODELE = {
-        "N° de licence *", "Nom *", "Prénom *", "N° de pilote (dossard)", "Catégorie (Pompier / Open)",
-        "Département", "Poids (kg)", "Email", "Année de naissance", "Genre (Homme / Femme)"
+        "Horodateur", "Quel est votre numéro de licence ?", "Quel est votre nom ?", "Quel est votre prénom ?",
+        "Numéro de dossard", "Etes-vous pompier ?", "Quel est votre département", "Quel est votre poids",
+        "Quel est votre email ?", "Quel est votre année de naissance ?", "Quel est votre genre ?"
     };
 
     // ======================================================================== modèle Excel
 
-    /** Feuille « Pilotes » (en-têtes seuls) ; le fichier modèle y ajoute une feuille d'aide. */
+    /** Feuille des réponses (en-têtes seuls, comme l'export du formulaire Google) ; le modèle y ajoute une feuille d'aide. */
     public static Xlsx.Feuille feuilleModele() {
-        Xlsx.Feuille f = new Xlsx.Feuille("Pilotes");
+        Xlsx.Feuille f = new Xlsx.Feuille("Réponses au formulaire 1");
         f.ajouter(Xlsx.ENTETE, (Object[]) EN_TETES_MODELE);
-        f.largeurs(18, 18, 18, 22, 26, 20, 12, 28, 20, 22).figer(1);
+        f.largeurs(19, 30, 20, 25, 18, 20, 26, 30, 19, 32, 21).figer(1);
         return f;
     }
 
     public static Xlsx.Feuille feuilleAide() {
         Xlsx.Feuille f = new Xlsx.Feuille("Aide");
-        f.ajouter(Xlsx.TITRE, "Import des pilotes depuis Excel");
+        f.ajouter(Xlsx.TITRE, "Import des pilotes depuis le formulaire Google");
         f.ajouterVide();
-        f.ajouter(Xlsx.NORMAL, "Remplissez la feuille « Pilotes » (une ligne par pilote), enregistrez en .xlsx, puis importez le fichier depuis « Gestion des pilotes ».");
-        f.ajouter(Xlsx.NORMAL, "Seule la première feuille du classeur est lue. Les titres de colonnes peuvent être écrits de façon un peu différente (accents, majuscules, « Dossard »...).");
+        f.ajouter(Xlsx.NORMAL, "Les pilotes s'inscrivent avec le formulaire Google. Dans Google Sheets : Fichier > Télécharger > Microsoft Excel (.xlsx), puis importez ce fichier depuis « Gestion des pilotes ».");
+        f.ajouter(Xlsx.NORMAL, "AVANT D'IMPORTER : remplissez toutes les colonnes de chaque ligne. Le numéro de dossard est vide dans les réponses du formulaire : l'association l'attribue à la main.");
+        f.ajouter(Xlsx.NORMAL, "Seule la première feuille du classeur est lue. La colonne « Horodateur » (générée par Google) est ignorée. Les titres de colonnes peuvent être écrits de façon un peu différente (accents, majuscules).");
         f.ajouterVide();
         f.ajouter(Xlsx.ENTETE, "Colonne", "Obligatoire", "Règle");
-        f.ajouter(Xlsx.NORMAL, "N° de licence", "Oui", "Identifie le pilote : un pilote déjà présent avec cette licence est mis à jour.");
-        f.ajouter(Xlsx.NORMAL, "Nom", "Oui", "");
-        f.ajouter(Xlsx.NORMAL, "Prénom", "Oui", "");
-        f.ajouter(Xlsx.NORMAL, "N° de pilote (dossard)", "Non", "Nombre entier positif, unique pour chaque pilote.");
-        f.ajouter(Xlsx.NORMAL, "Catégorie", "Non", "Pompier (championnat) ou Open (hors championnat). Vide : déduite du numéro de pilote avec la règle des numéros open.");
-        f.ajouter(Xlsx.NORMAL, "Département", "Non", "Texte libre (ex : Tarn (81)).");
-        f.ajouter(Xlsx.NORMAL, "Poids (kg)", "Non", "Nombre (la virgule est acceptée).");
-        f.ajouter(Xlsx.NORMAL, "Email", "Non", "");
-        f.ajouter(Xlsx.NORMAL, "Année de naissance", "Non", "Année sur 4 chiffres (une date complète est acceptée : l'année est retenue).");
-        f.ajouter(Xlsx.NORMAL, "Genre", "Non", "Homme (H, M) ou Femme (F).");
+        f.ajouter(Xlsx.NORMAL, "Quel est votre numéro de licence ?", "Oui", "Identifie le pilote : un pilote déjà présent avec cette licence est mis à jour.");
+        f.ajouter(Xlsx.NORMAL, "Quel est votre nom ?", "Oui", "");
+        f.ajouter(Xlsx.NORMAL, "Quel est votre prénom ?", "Oui", "");
+        f.ajouter(Xlsx.NORMAL, "Numéro de dossard", "À remplir avant l'import", "Nombre entier positif, unique pour chaque pilote. S'il est vide, le pilote est créé sans numéro.");
+        f.ajouter(Xlsx.NORMAL, "Etes-vous pompier ?", "Oui", "« oui » = pompier (championnat), « non » = open (hors championnat). Vide : la catégorie est déduite du numéro de dossard avec la règle des numéros open.");
+        f.ajouter(Xlsx.NORMAL, "Quel est votre département", "Non", "Texte libre.");
+        f.ajouter(Xlsx.NORMAL, "Quel est votre poids", "Non", "Nombre (la virgule est acceptée).");
+        f.ajouter(Xlsx.NORMAL, "Quel est votre email ?", "Non", "");
+        f.ajouter(Xlsx.NORMAL, "Quel est votre année de naissance ?", "Non", "Une année sur 4 chiffres ou une date complète (l'année est retenue).");
+        f.ajouter(Xlsx.NORMAL, "Quel est votre genre ?", "Non", "Homme (H, M) ou Femme (F).");
         f.ajouterVide();
         f.ajouter(Xlsx.NORMAL, "Une cellule vide ne modifie jamais la valeur d'un pilote déjà enregistré.");
-        f.largeurs(26, 12, 110);
+        f.largeurs(38, 26, 110);
         return f;
     }
 
@@ -161,7 +167,9 @@ public final class ImportPilotes {
         Set<Integer> utilisees = new HashSet<>(colonnes.values());
         for (Champ c : Champ.values()) if (colonnes.containsKey(c)) analyse.colonnesReconnues.add(c.libelle);
         for (int c = 0; c < entete.size(); c++) {
-            if (!utilisees.contains(c) && !entete.get(c).trim().isEmpty()) analyse.colonnesIgnorees.add(entete.get(c).trim());
+            if (!utilisees.contains(c) && !entete.get(c).trim().isEmpty() && !normaliser(entete.get(c)).equals("horodateur")) {
+                analyse.colonnesIgnorees.add(entete.get(c).trim());   // « Horodateur » (généré par Google) n'est pas signalé
+            }
         }
 
         Map<String, Existant> parLicence = new HashMap<>();
@@ -330,6 +338,15 @@ public final class ImportPilotes {
             p.categorie = categorie(brut);
             if (p.categorie == null) throw new IllegalArgumentException("la catégorie « " + brut + " » n'est pas reconnue (Pompier ou Open)");
         }
+        if (p.categorie == null) {
+            brut = texte(l, col, Champ.POMPIER);
+            if (brut != null) {
+                p.categorie = pompier(brut);
+                if (p.categorie == null) {
+                    throw new IllegalArgumentException("la réponse « " + brut + " » à « Etes-vous pompier ? » n'est pas reconnue (oui ou non)");
+                }
+            }
+        }
         return p;
     }
 
@@ -373,8 +390,11 @@ public final class ImportPilotes {
         if (n.contains("licen")) return Champ.LICENCE;
         if (n.contains("dossard") || n.matches("(n|no|num|numero)(de)?pilote.*") || n.matches("(n|no|num|numero)")) return Champ.NUMERO;
         if (n.contains("prenom")) return Champ.PRENOM;          // avant « nom » : « prenom » contient « nom »
-        if (n.equals("nom") || n.startsWith("nomde") || n.startsWith("nomfam") || n.equals("patronyme")) return Champ.NOM;
+        // « Nom », « Nom de famille », « Quel est votre nom ? »
+        if (n.equals("nom") || n.endsWith("nom") || n.startsWith("nomde") || n.startsWith("nomfam") || n.contains("nomdefamille")
+            || n.equals("patronyme")) return Champ.NOM;
         if (n.contains("categ")) return Champ.CATEGORIE;
+        if (n.contains("pompier")) return Champ.POMPIER;          // « Etes-vous pompier ? » (oui / non)
         if (n.contains("depart") || n.equals("dept") || n.equals("dpt") || n.contains("caserne") || n.equals("cis")
             || n.contains("sdis")) return Champ.DEPARTEMENT;
         if (n.contains("poids")) return Champ.POIDS;
@@ -426,6 +446,19 @@ public final class ImportPilotes {
                 return "Homme";
             case "f": case "mme": case "femme": case "femmes": case "feminin": case "female": case "woman": case "madame":
                 return "Femme";
+            default:
+                return null;
+        }
+    }
+
+    /** Réponse à « Etes-vous pompier ? » : oui -> POMPIER (championnat), non -> OPEN (hors championnat). */
+    static String pompier(String s) {
+        String n = normaliser(s);
+        switch (n) {
+            case "oui": case "o": case "yes": case "y": case "vrai": case "true": case "1": case "pompier": case "sapeurpompier":
+                return POMPIER;
+            case "non": case "n": case "no": case "faux": case "false": case "0": case "civil": case "open":
+                return OPEN;
             default:
                 return null;
         }

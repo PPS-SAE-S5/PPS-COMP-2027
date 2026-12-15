@@ -1,4 +1,4 @@
-# PPS Championnat - version mobile 1.3 (Android / Kotlin)
+# PPS Championnat - version mobile 1.4 (Android / Kotlin)
 
 Application Android du Championnat de France Pompiers de Parapente, organisé par le club Parapente Pays de Sault.\
 Elle a les mêmes fonctions que la version PC (JavaFX) et partage sa base en ligne Supabase.
@@ -6,7 +6,7 @@ Elle a les mêmes fonctions que la version PC (JavaFX) et partage sa base en lig
 ## Sommaire
 
 - [Historique des versions](#historique-des-versions)
-- [Nouveautés de la version 1.3](#nouveautés-de-la-version-13) · [Nouveautés de la version 1.2](#nouveautés-de-la-version-12) · [Nouveautés de la version 1.0](#nouveautés-de-la-version-10)
+- [Nouveautés de la version 1.4](#nouveautés-de-la-version-14) · [Nouveautés de la version 1.3](#nouveautés-de-la-version-13) · [Nouveautés de la version 1.2](#nouveautés-de-la-version-12) · [Nouveautés de la version 1.0](#nouveautés-de-la-version-10)
 - [Fonctionnalités](#fonctionnalités)
 - [Lancer le projet](#lancer-le-projet)
 - [Comptes](#comptes) · [Synchronisation en ligne](#synchronisation-en-ligne-supabase) · [Import et export Excel](#import-et-export-excel)
@@ -32,6 +32,7 @@ projet et des migrations de la base. La version « 3.1 » du fichier de build pr
 | **1.0** | 6 | Import / export Excel, icône œil sur les mots de passe, correctifs de synchronisation et de connexion |
 | **1.2** | 6 | Liaison Supabase intégrée à l'application (`local.properties`) : adresse et clé non modifiables, visibles par l'administrateur seulement |
 | **1.3** | 6 | L'indicateur « état des données » du tableau de bord est retiré ; accès à la gestion des comptes et à la synchronisation verrouillés par rôle |
+| **1.4** | 6 | L'import des pilotes lit directement l'export Excel du formulaire Google d'inscription |
 
 ### Version 0.1 - Application hors ligne
 **Ajouts**
@@ -56,7 +57,7 @@ projet et des migrations de la base. La version « 3.1 » du fichier de build pr
 - Messages d'erreur réseau clairs (pas de connexion, adresse invalide, délai dépassé, erreur renvoyée par Supabase)
 
 **Changements**
-- Confirmation avant une synchronisation qui supprime ; « Application → base en ligne » refuse d'envoyer un téléphone vide vers une base remplie. « Base en ligne → application » fonctionne même si la base en ligne est vide : le téléphone est alors vidé (comptes et historique des points conservés)
+- Confirmation avant une synchronisation qui supprime ; une base vide en face d'une base remplie est refusée
 - Correction : la permission `INTERNET` manquait, l'application ne pouvait jamais joindre Supabase
 
 ### Version 0.4 - Planning et suivi
@@ -113,12 +114,39 @@ Voir « Nouveautés de la version 1.0 ».
 
 Voir « Nouveautés de la version 1.2 ».
 
-### Version 1.3 - cette version
+### Version 1.3 - Tableau de bord simplifié
 **Changements**
 - Le rectangle « état des données » (vert / orange / rouge / gris, avec « Données en retard ») est retiré du tableau de bord
 - La gestion des comptes n'est ouverte qu'à l'administrateur, la synchronisation qu'à l'administrateur et au responsable de l'épreuve, même si une carte était ajoutée par erreur au tableau de bord
 
 Voir « Nouveautés de la version 1.3 ».
+
+### Version 1.4 - cette version
+**Changements**
+- Le tableau lu par l'import des pilotes est l'export Excel des réponses du **formulaire Google** d'inscription (le « Modèle Excel » de l'application a exactement ces colonnes)
+- « Etes-vous pompier ? » (oui / non) donne la catégorie pompier / open
+- Un rappel s'affiche sous le bouton d'import : remplir toutes les colonnes avant d'importer, notamment le numéro de dossard
+
+Voir « Nouveautés de la version 1.4 ».
+
+## Nouveautés de la version 1.4
+
+### Changements
+- **Le fichier d'import est l'export du formulaire Google.** Les pilotes s'inscrivent avec un formulaire Google ; l'association télécharge les réponses au format Excel (Google Sheets : Fichier > Télécharger > Microsoft Excel) et les importe directement. Aucun retraitement du tableau n'est nécessaire.
+- **Le « Modèle Excel » de l'application** a exactement les colonnes de ce tableau (feuille « Réponses au formulaire 1 » et feuille « Aide »).
+- **La colonne « Horodateur »**, générée par Google, est ignorée sans message.
+- **« Etes-vous pompier ? »** : « oui » donne la catégorie pompier (championnat), « non » la catégorie open (hors championnat). Cette réponse l'emporte sur la règle des numéros open. Si la réponse est vide, la catégorie est déduite du numéro de dossard avec la règle des numéros open.
+- **« Quel est votre année de naissance ? »** peut contenir une date complète (c'est le cas dans l'export Google) : l'année est retenue.
+- **Rappel sous le bouton « Importer (Excel) »** : « Avant d'importer : remplissez toutes les colonnes de chaque ligne, notamment le numéro de dossard. »
+
+### Le numéro de dossard
+Il est vide dans les réponses du formulaire : l'association décide elle-même qui reçoit quel numéro, pour éviter les doublons, et le saisit dans le fichier **avant** l'import. L'application ne le fait pas à sa place et n'impose pas qu'il soit rempli : un pilote importé sans numéro est créé sans numéro. Elle vérifie en revanche l'unicité (voir « Import et export Excel »).
+
+### Inchangé
+L'import reste en deux temps : analyse et résumé, puis écriture après confirmation. Les anciens fichiers (colonnes « N° de licence », « Catégorie »…) restent lisibles. La base reste en version 6 : aucune migration.
+
+### Version
+- `versionName` 1.4 (`versionCode` 14).
 
 ## Nouveautés de la version 1.3
 
@@ -259,7 +287,6 @@ Dans l'écran « Synchronisation en ligne » (administrateur et responsable de l
    - "Fusionner" : échange dans les deux sens, sans rien supprimer
 
    Les deux premiers modes suppriment ce qui n'existe plus de l'autre côté (pilotes, épreuves, inscriptions, résultats, planning) et demandent une confirmation. Ils ne suppriment aucun compte.\
-   "Base en ligne → application" fonctionne aussi quand la base en ligne est vide : après confirmation, le téléphone est vidé (pilotes, épreuves, inscriptions, résultats, planning) et le rapport le signale. Les comptes et l'historique des points sont conservés.\
    Pour supprimer une donnée partout : supprimez-la sur un appareil et lancez "Application → base en ligne", puis "Base en ligne → application" sur les autres appareils.
 
 La case "synchronisation au démarrage" des versions précédentes n'existe plus : le chargement à chaque connexion la remplace.
@@ -274,23 +301,28 @@ En cas de conflit, la modification la plus récente est conservée. Un numéro d
 Les fichiers Excel sont lus et écrits par le code de l'application (`service/Xlsx.java`), sans bibliothèque supplémentaire : aucune dépendance à ajouter dans Gradle. Seul le format **.xlsx** est accepté. Un ancien fichier .xls doit être enregistré en « Classeur Excel (.xlsx) » dans Excel.
 
 ### Importer des pilotes
-Écran « Gestion des pilotes » > « Importer (Excel) ». Le bouton « Modèle Excel » enregistre un fichier prêt à remplir (feuille « Pilotes » avec les en-têtes, feuille « Aide »).
+Écran « Gestion des pilotes » > « Importer (Excel) ». Le fichier à importer est l'**export Excel des réponses du formulaire Google** d'inscription. Le bouton « Modèle Excel » enregistre un fichier qui a exactement les mêmes colonnes (feuille « Réponses au formulaire 1 » avec les en-têtes, feuille « Aide »).
+
+**Sous le bouton d'import, un rappel demande de remplir toutes les colonnes de chaque ligne avant d'importer, notamment le numéro de dossard** (voir plus bas).
 
 - Seule la **première feuille** du classeur est lue. Les lignes de titre au-dessus de l'en-tête sont ignorées (l'en-tête est cherché dans les 15 premières lignes).
-- Les titres de colonnes sont reconnus sans tenir compte des accents, des majuscules ni de la ponctuation (« N° de licence », « Licence », « Dossard », « Sexe », « E-mail », « Date de naissance »…).
+- Les titres de colonnes sont reconnus sans tenir compte des accents, des majuscules ni de la ponctuation. Les questions du formulaire (« Quel est votre nom ? ») et des titres courts (« Nom », « Dossard », « Sexe »…) sont acceptés.
 
-| Colonne | Obligatoire | Règle |
+| Colonne du formulaire | Obligatoire | Règle |
 |---|---|---|
-| N° de licence | oui | Identifie le pilote : un pilote déjà présent avec cette licence est mis à jour |
-| Nom, Prénom | oui | |
-| N° de pilote (dossard) | non | Entier positif, unique |
-| Catégorie | non | Pompier ou Open. Si la colonne est absente ou vide, la catégorie est déduite du numéro avec la règle des numéros open, pour un nouveau pilote ou quand son numéro change |
-| Département, Email | non | Texte libre |
-| Poids (kg) | non | Nombre, la virgule est acceptée |
-| Année de naissance | non | Année sur 4 chiffres, ou une date complète (l'année est retenue) |
-| Genre | non | Homme (H, M) ou Femme (F) |
+| Horodateur | - | Générée par Google, ignorée |
+| Quel est votre numéro de licence ? | oui | Identifie le pilote : un pilote déjà présent avec cette licence est mis à jour |
+| Quel est votre nom ? / prénom ? | oui | |
+| Numéro de dossard | à remplir avant l'import | Entier positif, unique. S'il est vide, le pilote est créé sans numéro |
+| Etes-vous pompier ? | non | « oui » = pompier (championnat), « non » = open (hors championnat). Cette réponse l'emporte sur la règle des numéros open. Si elle est vide, la catégorie est déduite du numéro de dossard avec la règle des numéros open |
+| Quel est votre département | non | Texte libre |
+| Quel est votre poids | non | Nombre, la virgule est acceptée |
+| Quel est votre email ? | non | Texte libre |
+| Quel est votre année de naissance ? | non | Année sur 4 chiffres, ou date complète (l'année est retenue) |
+| Quel est votre genre ? | non | Homme (H, M) ou Femme (F) |
 
-- **Rien n'est écrit avant confirmation.** Une fenêtre résume le fichier : pilotes à créer, à mettre à jour, déjà à jour, et les lignes ignorées avec leur raison (licence ou nom manquant, valeur invalide, doublon dans le fichier, numéro de pilote déjà attribué).
+- **Le numéro de dossard est attribué par l'association.** Il est vide dans les réponses du formulaire ; l'association le saisit dans le fichier avant l'import, pour éviter les doublons. L'application ne l'impose pas : elle affiche seulement le rappel ci-dessus.
+- **Rien n'est écrit avant confirmation.** Une fenêtre résume le fichier : pilotes à créer, à mettre à jour, déjà à jour, et les lignes ignorées avec leur raison (licence, nom ou prénom manquant, valeur invalide, réponse « pompier » non reconnue, doublon dans le fichier, numéro de dossard déjà attribué).
 - Une **cellule vide ne modifie jamais** la valeur d'un pilote déjà enregistré.
 - Le numéro de pilote reste unique. En cas de conflit, le pilote qui a déjà ce numéro le garde ; sinon la première ligne du fichier l'emporte. Deux pilotes peuvent échanger leurs numéros dans le même fichier.
 - L'import est fait en une seule transaction : tout ou rien. Les nouveaux pilotes sont inscrits aux épreuves actives, comme à la création depuis l'écran.

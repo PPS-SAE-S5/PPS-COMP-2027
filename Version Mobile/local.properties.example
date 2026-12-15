@@ -1,8 +1,0 @@
-# Modèle de local.properties (le vrai fichier n'est PAS versionné : voir .gitignore).
-# Copier ce fichier en "local.properties" à la racine de « Version Mobile », puis remplir les deux valeurs.
-# Android Studio ajoute lui-même la ligne sdk.dir.
-#
-# Liaison avec la base en ligne Supabase, INTÉGRÉE à l'application au moment de la compilation.
-# La clé est la clé PUBLIQUE (anon / publishable) du projet.
-supabase.url=https://xxxxxxxx.supabase.co
-supabase.anonKey=sb_publishable_...

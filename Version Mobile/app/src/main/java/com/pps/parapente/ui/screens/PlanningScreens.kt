@@ -31,12 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
-import com.pps.parapente.data.AppDatabase
 import com.pps.parapente.data.AtelierComplet
-import com.pps.parapente.sync.RapportSync
-import com.pps.parapente.sync.SyncConfig
-import com.pps.parapente.sync.SyncService
-import kotlinx.coroutines.CancellationException
 import com.pps.parapente.data.ErreurMetier
 import com.pps.parapente.service.ExportPdf
 import com.pps.parapente.ui.Info
@@ -71,37 +66,17 @@ import kotlinx.coroutines.launch
 /** Fenêtre « nouvelle journée » / « modifier la journée ». */
 private class DialogueJournee(val existante: JourneeEntity?)
 
-/** "Planning synchronisé (13/12/2026 15:40) : 2 reçus, 5 envoyés, 1 supprimé." */
-private fun resumePlanning(r: RapportSync, envoie: Boolean): String {
-    fun n(v: Int, singulier: String, pluriel: String) = "$v " + if (v > 1) pluriel else singulier
-    val morceaux = mutableListOf(n(r.planningRecu, "reçu", "reçus"))
-    if (envoie) morceaux += n(r.planningEnvoye, "envoyé", "envoyés")
-    if (r.planningSupprime > 0) morceaux += n(r.planningSupprime, "supprimé", "supprimés")
-    val debut = (if (envoie) "Planning synchronisé (" else "Planning reçu (") + com.pps.parapente.service.maintenantTexte() + ") : "
-    return debut + morceaux.joinToString(", ") + " (journées + ateliers)." + (r.avertissement?.let { " ⚠ $it" } ?: "")
-}
-
 /**
  * Planning de la compétition : journées > créneaux (matin / après-midi) > ateliers > épreuves.
  * Seuls l'administrateur et le responsable de l'épreuve peuvent modifier le planning ;
  * les autres rôles le consultent en lecture seule (mêmes règles que la version PC).
- *
- * Bouton « Actualiser » : synchronise le planning avec la base en ligne, sans se déconnecter.
- *  - administrateur / responsable : envoie leurs modifications (et suppressions) et reçoit celles des autres ;
- *  - autres rôles : reçoivent le planning en ligne (l'appareil devient identique à la base en ligne).
- * Sans réseau, le planning de l'appareil est simplement relu.
  */
 @Composable
 fun PlanningScreen(
-    repo: Repository, db: AppDatabase, config: SyncConfig, role: Role, onBack: () -> Unit,
+    repo: Repository, role: Role, onBack: () -> Unit,
     onAtelier: (atelier: AtelierEntity?, journeeId: Int?) -> Unit
 ) {
     val peutModifier = role.peutModifierPlanning()
-    // « Épreuves à placer » : réservé à l'administrateur
-    val voitEpreuvesAPlacer = role == Role.ADMINISTRATEUR
-    var synchro by remember { mutableStateOf(false) }
-    var infoSynchro by remember { mutableStateOf<String?>(null) }
-    var erreurSynchro by remember { mutableStateOf<String?>(null) }
     var journees by remember { mutableStateOf<List<JourneeEntity>>(emptyList()) }
     var selectionId by remember { mutableStateOf(0) }
     var ateliers by remember { mutableStateOf<List<AtelierComplet>>(emptyList()) }
@@ -152,54 +127,17 @@ fun PlanningScreen(
         }
     }
 
-    /** Bouton « Actualiser » : synchronise le planning avec la base en ligne, puis relit celui de l'appareil. */
-    suspend fun actualiser() {
-        infoSynchro = null
-        erreurSynchro = null
-        if (!config.estConfigure()) {
-            erreurSynchro = "Planning de cet appareil affiché : la base en ligne n'est pas configurée."
-        } else {
-            synchro = true
-            try {
-                val rapport = SyncService(db, config).actualiserPlanning(envoyer = peutModifier)
-                config.derniereSync = com.pps.parapente.service.maintenantTexte()
-                infoSynchro = resumePlanning(rapport, peutModifier)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                erreurSynchro = "Base en ligne non consultée (${MessageErreur.traduire(e).trimEnd('.')}) : " +
-                    "affichage du planning de cet appareil." +
-                    (if (peutModifier) " Vos modifications seront envoyées au prochain « Actualiser »." else "")
-            } finally {
-                synchro = false
-            }
-        }
-        rafraichir()
-    }
-
     LaunchedEffect(Unit) { rafraichir() }
 
     Page(
         "Planning de la compétition", onBack,
-        actions = {
-            TextButton(enabled = !synchro, onClick = { scope.launch { actualiser() } }) {
-                Text("Actualiser", color = androidx.compose.ui.graphics.Color.White)
-            }
-        }
+        actions = { TextButton(onClick = { scope.launch { rafraichir() } }) { Text("Actualiser", color = androidx.compose.ui.graphics.Color.White) } }
     ) { pad ->
         Column(
             Modifier.padding(pad).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Erreur(erreur)
-            if (synchro) {
-                Text(
-                    if (peutModifier) "Synchronisation du planning avec la base en ligne…" else "Réception du planning en ligne…",
-                    color = Gris, fontSize = 12.sp
-                )
-            }
-            Info(infoSynchro)
-            Erreur(erreurSynchro)
 
             if (peutModifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -298,19 +236,17 @@ fun PlanningScreen(
                 }
             }
 
-            // Épreuves qui ne sont encore dans aucun atelier (administrateur seulement)
-            if (voitEpreuvesAPlacer) {
-                SousTitre("Épreuves à placer")
-                Text(
-                    "$totalActives " + (if (totalActives > 1) "épreuves actives" else "épreuve active") + " · ${libres.size} à placer",
-                    color = Gris, fontSize = 13.sp
-                )
-                if (libres.isEmpty()) {
-                    Text("Toutes les épreuves sont placées.", color = Gris)
-                } else {
-                    libres.forEach { Text("•  ${it.nom}") }
-                    Text("Ouvrez ou créez un atelier pour les y ajouter.", color = Gris, fontSize = 12.sp)
-                }
+            // Épreuves qui ne sont encore dans aucun atelier
+            SousTitre("Épreuves à placer")
+            Text(
+                "$totalActives " + (if (totalActives > 1) "épreuves actives" else "épreuve active") + " · ${libres.size} à placer",
+                color = Gris, fontSize = 13.sp
+            )
+            if (libres.isEmpty()) {
+                Text("Toutes les épreuves sont placées.", color = Gris)
+            } else {
+                libres.forEach { Text("•  ${it.nom}") }
+                if (peutModifier) Text("Ouvrez ou créez un atelier pour les y ajouter.", color = Gris, fontSize = 12.sp)
             }
         }
     }

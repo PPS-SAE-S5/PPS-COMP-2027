@@ -34,6 +34,7 @@ import com.pps.parapente.data.categorieEnum
 import com.pps.parapente.data.dossardEtCategorie
 import com.pps.parapente.ui.Bleu
 import com.pps.parapente.ui.Info
+import com.pps.parapente.ui.Orange
 import com.pps.parapente.data.MessageErreur
 import com.pps.parapente.data.PiloteEntity
 import com.pps.parapente.data.Repository
@@ -138,6 +139,12 @@ fun PilotesScreen(repo: Repository, onBack: () -> Unit, onOuvrir: (PiloteEntity?
                 }
                 BoutonSecondaire("Modèle Excel", Modifier.weight(1f)) { enregistrerModele.launch(ImportPilotesExcel.NOM_MODELE) }
             }
+            // Rappel affiché en permanence sous le bouton : l'application n'impose rien, c'est à l'association de remplir le fichier
+            Text(
+                "Avant d'importer : remplissez toutes les colonnes de chaque ligne, notamment le numéro de dossard " +
+                    "(vide dans les réponses du formulaire : à attribuer par l'association).",
+                color = Orange, fontSize = 12.sp
+            )
             if (importEnCours) Text("Lecture du fichier…", color = Gris)
             Erreur(erreur)
             Info(infoImport)

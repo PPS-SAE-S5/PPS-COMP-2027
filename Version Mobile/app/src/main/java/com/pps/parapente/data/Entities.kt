@@ -161,9 +161,7 @@ data class JourneeEntity(
     val nom: String,
     val dateJournee: String? = null, // format ISO "yyyy-MM-dd" (comme Supabase)
     val ordre: Int = 0,
-    val updatedAt: Long = System.currentTimeMillis(),
-    /** Déjà présente dans la base en ligne (reçue ou envoyée). Absente en ligne ensuite = supprimée par un autre appareil. */
-    @ColumnInfo(defaultValue = "0") val enLigne: Boolean = false
+    val updatedAt: Long = System.currentTimeMillis()
 )
 
 @Entity(
@@ -182,9 +180,7 @@ data class AtelierEntity(
     val lieu: String? = null,
     val responsable: String? = null,
     val ordre: Int = 0,
-    val updatedAt: Long = System.currentTimeMillis(),
-    /** Déjà présent dans la base en ligne (reçu ou envoyé). Absent en ligne ensuite = supprimé par un autre appareil. */
-    @ColumnInfo(defaultValue = "0") val enLigne: Boolean = false
+    val updatedAt: Long = System.currentTimeMillis()
 )
 
 @Entity(
@@ -201,20 +197,3 @@ data class AtelierEpreuveEntity(
     val epreuveId: Int,
     val ordre: Int = 0 // ordre de passage dans l'atelier
 )
-
-/**
- * Journée ou atelier supprimé sur cet appareil et pas encore supprimé en ligne.
- * Sert au bouton « Actualiser » du planning : la suppression est envoyée en ligne, et l'élément n'est pas
- * recopié depuis la base en ligne entre-temps.
- */
-@Entity(tableName = "planning_suppressions")
-data class PlanningSuppressionEntity(
-    @PrimaryKey val uuid: String,
-    /** JOURNEE ou ATELIER */
-    val type: String
-) {
-    companion object {
-        const val JOURNEE = "JOURNEE"
-        const val ATELIER = "ATELIER"
-    }
-}
