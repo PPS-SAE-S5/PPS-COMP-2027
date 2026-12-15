@@ -150,3 +150,29 @@ Les participants au championnat.
 * **Si on supprime une ligne :** ses inscriptions et ses résultats sont supprimés avec lui.
 
 ---
+
+### 3.2 `epreuves`
+Les épreuves du championnat, et la manière dont les points sont calculés.
+* En mode `FORMULE`, les points sont le résultat d'une formule mathématique (par exemple `100 - temps*2`) qui utilise les variables saisies.
+* En mode `BAREME`, on classe les pilotes selon une variable, puis on donne des points selon le rang (voir la table `bareme_points`).
+
+| Colonne | Type | Ce que contient la colonne | Règles |
+| :--- | :--- | :--- | :--- |
+| `id` | Entier | Numéro interne de l'épreuve. | Clé primaire, automatique |
+| `nom` | Texte | Nom de l'épreuve. | Obligatoire |
+| `description` | Texte | Description ou consignes. | Facultatif |
+| `modeCalcul` | Texte | `FORMULE` ou `BAREME`. | Obligatoire |
+| `formule` | Texte | La formule de calcul des points (mode `FORMULE`). Elle utilise les noms des variables de l'épreuve, plus `age` et `poidsPilote`. | Facultatif |
+| `valeurCle` | Texte | Mode `BAREME` : nom de la variable qui sert à classer les pilotes. | Facultatif |
+| `sensClassement` | Texte | `ASC` : la plus petite valeur est classée première (un temps). `DESC` : la plus grande est première (une distance, un score). | Obligatoire |
+| `afficherClassement` | Oui / non | Si oui, l'épreuve a son propre classement affiché. | Obligatoire |
+| `compteDansGeneral` | Oui / non | Si oui, les points de l'épreuve comptent dans le classement général. | Obligatoire |
+| `actif` | Oui / non | Une épreuve inactive n'est plus proposée à la saisie. | Obligatoire |
+| `ordre` | Entier | Position d'affichage de l'épreuve. | Obligatoire |
+| `uuid` | Texte | Identifiant universel, identique sur tous les appareils. Il reconnaît la même épreuve sur deux téléphones. | Automatique |
+| `updatedAt` | Entier | Date de dernière modification (synchronisation). | Automatique |
+| `supabaseId` | Entier | Numéro de cette épreuve dans la base en ligne. | Facultatif, technique |
+
+* **Si on supprime une ligne :** ses variables, son barème, ses inscriptions, ses résultats et sa place dans un atelier sont supprimés avec elle.
+
+---
