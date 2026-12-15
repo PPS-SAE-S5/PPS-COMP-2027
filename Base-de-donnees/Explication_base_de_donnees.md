@@ -337,3 +337,31 @@ Les comptes pour se connecter à l'application.
 | `aCreer` | Oui / non | Oui si le compte a été créé sur cet appareil et n'existe pas encore en ligne. Il n'est ajouté en ligne que si son identifiant est libre. | Par défaut non |
 
 ---
+
+## 4. La base en ligne (Supabase)
+
+La base en ligne a les mêmes tables, mais les noms sont écrits autrement et certains types changent. Ce qui n'est pas copié en ligne est propre au téléphone.
+
+| Table du téléphone | Table en ligne | Remarques |
+| :--- | :--- | :--- |
+| `pilotes` | `pilotes` | Retrouvé par `numero_licence`.<br>**Colonnes en ligne :** `numero_licence`, `nom`, `prenom`, `departement`, `poids`, `email`, `annee_naissance`, `genre`, `categorie`, `numero_pilote`, `updated_at`.<br>**Non copié :** `supabaseId`. |
+| `epreuves` | `epreuves` | Retrouvée par `uuid`.<br>**Colonnes :** `uuid`, `nom`, `description`, `mode_calcul`, `formule`, `valeur_cle`, `sens_classement`, `afficher_classement`, `compte_dans_general`, `actif`, `ordre`, `updated_at`. |
+| `epreuve_parametres` | `epreuve_parametres` | **Colonnes :** `epreuve_id`, `nom_variable`, `label`, `unite`, `obligatoire`, `ordre`. |
+| `bareme_points` | `bareme_points` | **Colonnes :** `epreuve_id`, `rang`, `points`. |
+| `inscriptions` | `inscriptions_epreuve` | *Seule table dont le nom change.*<br>**Colonnes :** `pilote_id`, `epreuve_id`. |
+| `resultats` | `resultats` | **Colonnes :** `pilote_id`, `epreuve_id`, `valeurs_json`, `points`, `disqualifie`, `saisi_par`, `updated_at`.<br>**Non copié :** `aEnvoyer`. |
+| `historique_points` | `historique_points` | Retrouvé par `uuid`.<br>**Colonnes :** `uuid`, `date_action`, `auteur`, `auteur_role`, `pilote_licence`, `pilote_nom`, `epreuve_uuid`, `epreuve_nom`, `categorie`, `type_action`, `points_avant`, `points_apres`, `motif`, `valeurs_json`. |
+| `journees` | `journees` | Retrouvée par `uuid`.<br>**Colonnes :** `uuid`, `nom`, `date_journee`, `ordre`, `updated_at`. |
+| `ateliers` | `ateliers` | Retrouvé par `uuid`.<br>**Colonnes :** `uuid`, `journee_id`, `nom`, `creneau`, `heure_debut`, `heure_fin`, `lieu`, `responsable`, `ordre`, `updated_at`. |
+| `atelier_epreuves` | `atelier_epreuves` | **Colonnes :** `atelier_id`, `epreuve_id`, `ordre`. |
+| `utilisateurs` | `utilisateurs` | Retrouvé par `identifiant`.<br>**Colonnes :** `identifiant`, `mot_de_passe`, `role`, `actif`, `updated_at`.<br>**Non copiés :** `piloteId`, `aEnvoyer`, `aCreer`. |
+
+### Ce qui change entre le téléphone et la base en ligne
+* **Noms des colonnes :** `numeroLicence` sur le téléphone devient `numero_licence` en ligne (le *camelCase* devient du *snake_case*).
+* **Dates :** Un nombre de millisecondes (timestamp) sur le téléphone, un horodatage ISO en ligne (colonne `updated_at`).
+* **Oui / non :** `0` ou `1` sur le téléphone, `false` ou `true` en ligne.
+* **Numéros internes :** L'`id` d'un pilote n'est pas le même sur le téléphone et en ligne. Les lignes sont donc retrouvées par une clé qui ne change pas : la licence pour les pilotes, l'identifiant pour les comptes, l'`uuid` pour les épreuves, les journées, les ateliers et l'historique. La colonne `supabaseId` mémorise le numéro en ligne pour relier les inscriptions et les résultats.
+* **Colonnes réservées au téléphone :** `aEnvoyer`, `aCreer`, `supabaseId` et les `id` locaux.
+
+---
+
