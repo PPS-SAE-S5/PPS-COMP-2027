@@ -220,3 +220,26 @@ Quel pilote participe à quelle épreuve.
 * **Si on supprime une ligne :** le pilote ne participe plus à cette épreuve. Le même pilote ne peut pas être inscrit deux fois à la même épreuve (couple unique).
 
 ---
+
+### 3.6 `resultats`
+Ce qui a été saisi pour un pilote sur une épreuve, et les points obtenus.
+* Il y a au plus un résultat par pilote et par épreuve : si on saisit à nouveau, le résultat existant est remplacé (et l'historique garde la trace).
+* Les points sont calculés par l'application (formule ou barème) ; ils ne se saisissent pas à la main.
+
+| Colonne | Type | Ce que contient la colonne | Règles |
+| :--- | :--- | :--- | :--- |
+| `id` | Entier | Numéro interne. | Clé primaire, automatique |
+| `epreuveId` | Entier | L'épreuve. | Lien vers `epreuves`, cascade |
+| `piloteId` | Entier | Le pilote. | Lien vers `pilotes`, cascade |
+| `valeursJson` | Texte | Les valeurs saisies, au format JSON : nom de variable et valeur. Exemple : `{"distance":12.5,"penalites":2}`. | Obligatoire |
+| `points` | Nombre décimal | Les points calculés. | Obligatoire |
+| `disqualifie` | Oui / non | Si oui, le pilote est disqualifié ou a un problème de sécurité : 0 point. | Par défaut non |
+| `saisiPar` | Texte | Identifiant du compte qui a saisi le résultat. | Facultatif |
+| `dateSaisie` | Entier | Date de la saisie. | Automatique |
+| `updatedAt` | Entier | Date de dernière modification (synchronisation). | Automatique |
+| `aEnvoyer` | Oui / non | Oui tant que ce résultat n'a pas été envoyé à la base en ligne. Sert au rappel « scores à envoyer » de l'écran de saisie. | Par défaut oui |
+
+* **Si on supprime une ligne :** ce pilote n'a plus de résultat sur cette épreuve. Un seul résultat par couple pilote + épreuve.
+
+---
+
