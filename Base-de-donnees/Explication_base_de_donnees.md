@@ -62,3 +62,47 @@ La synchronisation copie des informations entre les deux bases, à la demande (�
 
 ---
 
+## 2. Comment les tables sont liées
+
+Le schéma ci-dessous montre les liens. Une flèche de **A** vers **B** veut dire : une ligne de A contient l'identifiant d'une ligne de B. Les flèches pleines sont de vrais liens contrôlés par la base ; les flèches en pointillés sont de simples repères.
+
+```mermaid
+flowchart LR
+    subgraph PE ["Pilotes et épreuves"]
+        direction LR
+        resultats["resultats<br/>(valeurs saisies et points)"]
+        inscriptions["inscriptions<br/>(qui passe quelle épreuve)"]
+        epreuve_parametres["epreuve_parametres<br/>(variables à saisir)"]
+        bareme_points["bareme_points<br/>(points selon le rang)"]
+        
+        pilotes["pilotes<br/>(les participants)"]
+        epreuves["epreuves<br/>(les épreuves)"]
+
+        resultats -->|piloteId| pilotes
+        resultats -->|epreuveId| epreuves
+        inscriptions -->|piloteId| pilotes
+        inscriptions -->|epreuveId| epreuves
+        epreuve_parametres -->|epreuveId| epreuves
+        bareme_points -->|epreuveId| epreuves
+    end
+
+    subgraph CJ ["Comptes et journal"]
+        direction LR
+        utilisateurs["utilisateurs<br/>(comptes de connexion)"]
+        historique_points["historique_points<br/>(journal des points)"]
+    end
+
+    subgraph PL ["Planning"]
+        direction LR
+        atelier_epreuves["atelier_epreuves<br/>(épreuves d'un atelier)"]
+        ateliers["ateliers<br/>(matin / après-midi)"]
+        journees["journees<br/>(les jours)"]
+
+        atelier_epreuves -->|atelierId| ateliers
+        ateliers -->|journeeId| journees
+    end
+
+    utilisateurs -.->|"piloteId (simple repère)"| pilotes
+    historique_points -.->|"copie des noms, pas de lien"| epreuves
+    atelier_epreuves -->|epreuveId| epreuves
+```
