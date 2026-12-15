@@ -269,4 +269,40 @@ Le journal des modifications de points : qui a fait quoi, quand, avec quel écar
 
 ---
 
+### 3.8 `journees`
+Les journées de la compétition.
+
+| Colonne | Type | Ce que contient la colonne | Règles |
+| :--- | :--- | :--- | :--- |
+| `id` | Entier | Numéro interne. | Clé primaire, automatique |
+| `uuid` | Texte | Identifiant universel (synchronisation). | Automatique |
+| `nom` | Texte | Nom de la journée (exemple : `Journée 1`). | Obligatoire |
+| `dateJournee` | Texte | Date au format année-mois-jour (exemple : `2027-07-25`). | Facultatif |
+| `ordre` | Entier | Position d'affichage. | Obligatoire |
+| `updatedAt` | Entier | Date de dernière modification. | Automatique |
+
+* **Si on supprime une ligne :** ses ateliers sont supprimés avec elle ; les épreuves ne le sont pas.
+
+---
+
+### 3.9 `ateliers`
+Les ateliers d'une journée. L'application exige que tous les champs soient remplis pour enregistrer un atelier.
+
+| Colonne | Type | Ce que contient la colonne | Règles |
+| :--- | :--- | :--- | :--- |
+| `id` | Entier | Numéro interne. | Clé primaire, automatique |
+| `uuid` | Texte | Identifiant universel (synchronisation). | Automatique |
+| `journeeId` | Entier | La journée de l'atelier. | Lien vers `journees`, cascade |
+| `nom` | Texte | Nom de l'atelier. | Obligatoire |
+| `creneau` | Texte | `MATIN` ou `APRES_MIDI`. | Obligatoire |
+| `heureDebut` | Texte | Heure de début, au format `HH:mm` (exemple : `08:30`). | Exigée par l'application |
+| `heureFin` | Texte | Heure de fin, au format `HH:mm`. Elle doit être après l'heure de début. | Exigée par l'application |
+| `lieu` | Texte | Lieu de l'atelier. | Exigé par l'application |
+| `responsable` | Texte | Nom du responsable de l'atelier. | Exigé par l'application |
+| `ordre` | Entier | Position d'affichage. | Obligatoire |
+| `updatedAt` | Entier | Date de dernière modification. | Automatique |
+
+* **Si on supprime une ligne :** la liste de ses épreuves est supprimée ; les épreuves ne le sont pas.
+
+---
 
