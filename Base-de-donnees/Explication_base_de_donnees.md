@@ -43,3 +43,22 @@ La synchronisation copie des informations entre les deux bases, à la demande (�
 | **uuid** | Identifiant universel d'une ligne (une longue suite de lettres et de chiffres). Contrairement à l'`id`, il est identique sur tous les appareils : c'est lui qui permet de reconnaître la même épreuve sur deux téléphones. |
 | **updatedAt** | Date et heure de la dernière modification (en millisecondes depuis 1970). La synchronisation s'en sert pour savoir quelle version est la plus récente. |
 
+
+### Les 11 tables en un coup d'œil
+
+| Table | Ce qu'elle contient | Groupe |
+| :--- | :--- | :--- |
+| `pilotes` | Les participants : licence, nom, prénom, dossard, catégorie, département, poids, genre… | Pilotes et épreuves |
+| `epreuves` | Les épreuves du championnat et la manière de calculer les points. | Pilotes et épreuves |
+| `epreuve_parametres` | Les variables à saisir pour une épreuve (temps, distance, nombre de balises…). | Pilotes et épreuves |
+| `bareme_points` | Pour les épreuves au barème : combien de points donne chaque rang. | Pilotes et épreuves |
+| `inscriptions` | Quel pilote participe à quelle épreuve. | Pilotes et épreuves |
+| `resultats` | Les valeurs saisies pour chaque pilote et chaque épreuve, et les points obtenus. | Pilotes et épreuves |
+| `journees` | Les journées de la compétition. | Planning |
+| `ateliers` | Les ateliers d'une journée (matin ou après-midi), avec horaires, lieu et responsable. | Planning |
+| `atelier_epreuves` | Les épreuves rangées dans chaque atelier, dans l'ordre de passage. | Planning |
+| `utilisateurs` | Les comptes pour se connecter à l'application et leur rôle. | Comptes et journal |
+| `historique_points` | Le journal de toutes les saisies, modifications et recalculs de points. | Comptes et journal |
+
+---
+
