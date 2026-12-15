@@ -176,3 +176,19 @@ Les épreuves du championnat, et la manière dont les points sont calculés.
 * **Si on supprime une ligne :** ses variables, son barème, ses inscriptions, ses résultats et sa place dans un atelier sont supprimés avec elle.
 
 ---
+
+### 3.3 `epreuve_parametres`
+Les variables à saisir pour une épreuve : ce que le bénévole renseigne pour chaque pilote.
+* *Exemple :* pour une épreuve d'atterrissage, les variables pourraient être `distance` (en mètres) et `penalites` (en points).
+
+| Colonne | Type | Ce que contient la colonne | Règles |
+| :--- | :--- | :--- | :--- |
+| `id` | Entier | Numéro interne. | Clé primaire, automatique |
+| `epreuveId` | Entier | L'épreuve concernée. | Lien vers `epreuves`, cascade |
+| `nomVariable` | Texte | Nom technique de la variable, utilisé dans la formule (sans espace ni accent). | Obligatoire |
+| `label` | Texte | Libellé affiché à l'écran de saisie. | Obligatoire |
+| `unite` | Texte | Unité affichée à côté du champ (`m`, `s`, `points`…). | Facultatif |
+| `obligatoire` | Oui / non | Si oui, la saisie du résultat exige cette valeur. | Par défaut oui |
+| `ordre` | Entier | Ordre d'affichage dans l'écran de saisie. | Obligatoire |
+
+---
