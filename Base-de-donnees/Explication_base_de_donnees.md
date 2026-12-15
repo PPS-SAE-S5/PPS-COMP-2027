@@ -121,3 +121,32 @@ flowchart LR
 
 ---
 
+## 3. Référence table par table
+
+Pour chaque table : à quoi elle sert, la liste de ses colonnes, puis ce que provoque la suppression d'une ligne. La colonne **« Règles »** indique si la valeur est obligatoire, unique ou facultative.
+
+### 3.1 `pilotes`
+Les participants au championnat.
+* Un pilote est reconnu par son **numéro de licence** (unique). C'est la clé utilisée par l'import Excel et par la synchronisation.
+* Le numéro de pilote (dossard) est attribué par l'association. Plusieurs pilotes peuvent ne pas en avoir encore, mais deux pilotes ne peuvent pas avoir le même.
+* La catégorie `OPEN` signifie hors championnat : ces pilotes sont classés à part dans les filtres de classement.
+
+| Colonne | Type | Ce que contient la colonne | Règles |
+| :--- | :--- | :--- | :--- |
+| `id` | Entier | Numéro interne du pilote. | Clé primaire, automatique |
+| `numeroLicence` | Texte | Numéro de licence du pilote. Il identifie le pilote. | Obligatoire, unique |
+| `nom` | Texte | Nom de famille. | Obligatoire |
+| `prenom` | Texte | Prénom. | Obligatoire |
+| `departement` | Texte | Département (ou région) du pilote. Texte libre. | Facultatif |
+| `poids` | Nombre décimal | Poids en kilogrammes. Peut être utilisé dans les formules de calcul des épreuves (variable `poidsPilote`). | Facultatif |
+| `email` | Texte | Adresse email. | Facultatif |
+| `anneeNaissance` | Entier | Année de naissance. L'âge calculé (variable `age`) peut être utilisé dans les formules. | Facultatif |
+| `genre` | Texte | `Homme` ou `Femme`. Sert aux classements Hommes / Femmes. | Facultatif |
+| `numeroPilote` | Entier | Numéro de dossard. | Facultatif, unique |
+| `categorie` | Texte | `POMPIER` (dans le championnat) ou `OPEN` (hors championnat). | Par défaut `POMPIER` |
+| `updatedAt` | Entier | Date de dernière modification (synchronisation). | Automatique |
+| `supabaseId` | Entier | Numéro de ce pilote dans la base en ligne. Mémorisé après un envoi, il sert à relier les inscriptions et les résultats en ligne. | Facultatif, technique |
+
+* **Si on supprime une ligne :** ses inscriptions et ses résultats sont supprimés avec lui.
+
+---
