@@ -306,3 +306,34 @@ Les ateliers d'une journée. L'application exige que tous les champs soient remp
 
 ---
 
+### 3.10 `atelier_epreuves`
+Les épreuves rangées dans un atelier, dans l'ordre de passage. Une épreuve ne peut être que dans un seul atelier.
+
+| Colonne | Type | Ce que contient la colonne | Règles |
+| :--- | :--- | :--- | :--- |
+| `id` | Entier | Numéro interne. | Clé primaire, automatique |
+| `atelierId` | Entier | L'atelier. | Lien vers `ateliers`, cascade |
+| `epreuveId` | Entier | L'épreuve rangée dans cet atelier. | Lien vers `epreuves`, cascade, unique |
+| `ordre` | Entier | Ordre de passage dans l'atelier (`0` = premier). | Obligatoire |
+
+---
+
+### 3.11 `utilisateurs`
+Les comptes pour se connecter à l'application.
+* Un compte `admin` (administrateur) est créé automatiquement à la création de la base. Il ne peut être ni supprimé ni désactivé.
+* Le mot de passe n'est jamais enregistré en clair : seule son empreinte **SHA-256** est conservée.
+* **Rôles possibles :** `ADMINISTRATEUR`, `RESPONSABLE_EPREUVE`, `BENEVOLE`, `COMITE_PILOTES`, `PILOTE`. Le compte « invité » de l'accueil a le rôle `PILOTE` (accès au classement seulement).
+
+| Colonne | Type | Ce que contient la colonne | Règles |
+| :--- | :--- | :--- | :--- |
+| `id` | Entier | Numéro interne. | Clé primaire, automatique |
+| `identifiant` | Texte | Nom de connexion. | Obligatoire, unique |
+| `motDePasse` | Texte | Empreinte SHA-256 du mot de passe. | Obligatoire |
+| `role` | Texte | Le rôle du compte (liste ci-dessus). | Obligatoire |
+| `piloteId` | Entier | Pilote associé au compte, s'il y en a un. Simple repère, sans lien contrôlé. | Facultatif |
+| `actif` | Oui / non | Un compte désactivé ne peut plus se connecter. | Par défaut oui |
+| `updatedAt` | Entier | Date de dernière modification. | Automatique |
+| `aEnvoyer` | Oui / non | Oui si le compte a été créé ou modifié ici et pas encore envoyé en ligne. | Par défaut non |
+| `aCreer` | Oui / non | Oui si le compte a été créé sur cet appareil et n'existe pas encore en ligne. Il n'est ajouté en ligne que si son identifiant est libre. | Par défaut non |
+
+---
