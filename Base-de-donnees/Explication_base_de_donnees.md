@@ -365,3 +365,14 @@ La base en ligne a les mêmes tables, mais les noms sont écrits autrement et ce
 
 ---
 
+## 5. Valeurs possibles
+
+| Colonne | Valeurs | Signification |
+| :--- | :--- | :--- |
+| `utilisateurs.role` | `ADMINISTRATEUR`, `RESPONSABLE_EPREUVE`, `BENEVOLE`, `COMITE_PILOTES`, `PILOTE` | Ce que le compte a le droit de faire et de voir. |
+| `pilotes.categorie` | `POMPIER`, `OPEN` | Dans le championnat, ou hors championnat. |
+| `pilotes.genre` | `Homme`, `Femme` | Filtres de classement Hommes / Femmes. |
+| `epreuves.modeCalcul` | `FORMULE`, `BAREME` | Points par formule, ou par rang selon un barème. |
+| `epreuves.sensClassement` | `ASC`, `DESC` | `ASC` : la plus petite valeur gagne. `DESC` : la plus grande gagne. |
+| `ateliers.creneau` | `MATIN`, `APRES_MIDI` | Moment de la journée. |
+| `historique_points.typeAction` | `SAISIE`, `MODIFICATION`, `DISQUALIFICATION`, `RECALCUL_BAREME`, `SUPPRESSION` | Nature de l'action enregistrée. |
