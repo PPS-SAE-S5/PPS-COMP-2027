@@ -106,3 +106,18 @@ flowchart LR
     historique_points -.->|"copie des noms, pas de lien"| epreuves
     atelier_epreuves -->|epreuveId| epreuves
 ```
+
+### Ce qui se passe quand on supprime quelque chose
+
+| On supprime… | …et la base supprime aussi |
+| :--- | :--- |
+| **Un pilote** | Ses inscriptions et ses résultats. |
+| **Une épreuve** | Ses variables, son barème, ses inscriptions, ses résultats et sa place dans un atelier. |
+| **Une journée** | Ses ateliers, et la place des épreuves dans ces ateliers. Les épreuves elles-mêmes ne sont pas supprimées : elles redeviennent « à placer ». |
+| **Un atelier** | La liste de ses épreuves. Les épreuves elles-mêmes ne sont pas supprimées. |
+| **Un compte** | Rien d'autre : les comptes ne sont reliés à aucune autre table par un lien contrôlé. |
+
+> **Note :** L'historique des points (`historique_points`) n'est jamais supprimé automatiquement : il garde une copie des noms (pilote, épreuve) pour rester lisible même après une suppression.
+
+---
+
