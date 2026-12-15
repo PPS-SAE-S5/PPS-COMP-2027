@@ -192,3 +192,31 @@ Les variables à saisir pour une épreuve : ce que le bénévole renseigne pour 
 | `ordre` | Entier | Ordre d'affichage dans l'écran de saisie. | Obligatoire |
 
 ---
+
+### 3.4 `bareme_points`
+Pour les épreuves en mode `BAREME` : le nombre de points donné à chaque rang.
+* *Exemple :* rang 1 = 100 points, rang 2 = 90 points, rang 3 = 80 points. Un pilote classé au-delà du dernier rang défini reçoit les points du dernier rang. Un pilote disqualifié ou sans valeur reçoit 0 point.
+
+| Colonne | Type | Ce que contient la colonne | Règles |
+| :--- | :--- | :--- | :--- |
+| `id` | Entier | Numéro interne. | Clé primaire, automatique |
+| `epreuveId` | Entier | L'épreuve concernée. | Lien vers `epreuves`, cascade |
+| `rang` | Entier | Le rang (`1` = premier). | Unique pour une épreuve |
+| `points` | Nombre décimal | Les points donnés à ce rang. | Obligatoire |
+
+---
+
+### 3.5 `inscriptions`
+Quel pilote participe à quelle épreuve.
+* Quand un pilote est créé (à la main ou par l'import Excel), il est inscrit automatiquement à toutes les épreuves actives. Quand une épreuve est créée, tous les pilotes existants y sont inscrits.
+* Un pilote inscrit qui n'a pas de résultat obtient 0 point pour l'épreuve dans le classement général.
+
+| Colonne | Type | Ce que contient la colonne | Règles |
+| :--- | :--- | :--- | :--- |
+| `id` | Entier | Numéro interne. | Clé primaire, automatique |
+| `piloteId` | Entier | Le pilote inscrit. | Lien vers `pilotes`, cascade |
+| `epreuveId` | Entier | L'épreuve. | Lien vers `epreuves`, cascade |
+
+* **Si on supprime une ligne :** le pilote ne participe plus à cette épreuve. Le même pilote ne peut pas être inscrit deux fois à la même épreuve (couple unique).
+
+---
