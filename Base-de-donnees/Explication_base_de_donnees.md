@@ -27,3 +27,5 @@ servent.
 * **En ligne :** Une base **Supabase (PostgreSQL)**, partagée avec la version PC et les autres téléphones. Elle sert à échanger les données entre appareils.
 
 La synchronisation copie des informations entre les deux bases, à la demande (écran *« Synchronisation en ligne »* ou bouton de l'écran de saisie).
+
+
