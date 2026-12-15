@@ -243,3 +243,30 @@ Ce qui a été saisi pour un pilote sur une épreuve, et les points obtenus.
 
 ---
 
+### 3.7 `historique_points`
+Le journal des modifications de points : qui a fait quoi, quand, avec quel écart. Il ne se modifie jamais.
+* Il garde une copie des noms et de la licence du pilote et de l'épreuve, pour rester lisible même si le pilote ou l'épreuve est supprimé plus tard : il n'y a donc volontairement aucun lien contrôlé vers les autres tables.
+* **Types d'action :** `SAISIE`, `MODIFICATION`, `DISQUALIFICATION`, `RECALCUL_BAREME` (les points d'autres pilotes ont changé parce qu'un nouveau résultat a modifié le classement) et `SUPPRESSION`.
+
+| Colonne | Type | Ce que contient la colonne | Règles |
+| :--- | :--- | :--- | :--- |
+| `id` | Entier | Numéro interne. | Clé primaire, automatique |
+| `uuid` | Texte | Identifiant universel de la ligne : il évite qu'une ligne soit enregistrée deux fois lors d'une synchronisation. | Unique |
+| `dateAction` | Entier | Date et heure de l'action. | Automatique |
+| `auteur` | Texte | Identifiant du compte qui a agi. | Rempli par l'application |
+| `auteurRole` | Texte | Rôle de ce compte au moment de l'action. | Rempli par l'application |
+| `piloteLicence` | Texte | Licence du pilote concerné (copie). | Rempli par l'application |
+| `piloteNom` | Texte | Nom complet du pilote (copie). | Rempli par l'application |
+| `epreuveUuid` | Texte | Identifiant universel de l'épreuve concernée. | Rempli par l'application |
+| `epreuveNom` | Texte | Nom de l'épreuve (copie). | Rempli par l'application |
+| `categorie` | Texte | Catégorie du pilote (`POMPIER` ou `OPEN`) à ce moment-là. | Rempli par l'application |
+| `typeAction` | Texte | Le type d'action (voir ci-dessus). | Obligatoire |
+| `pointsAvant` | Nombre décimal | Points avant l'action. Vide pour une première saisie. | Facultatif |
+| `pointsApres` | Nombre décimal | Points après l'action. | Facultatif |
+| `motif` | Texte | Motif (par exemple de la disqualification). | Facultatif |
+| `valeursJson` | Texte | Valeurs saisies, au même format que dans `resultats`. | Facultatif |
+| `aEnvoyer` | Oui / non | Oui tant que cette ligne n'a pas été envoyée en ligne. | Par défaut oui |
+
+---
+
+
