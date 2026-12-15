@@ -29,3 +29,17 @@ servent.
 La synchronisation copie des informations entre les deux bases, à la demande (écran *« Synchronisation en ligne »* ou bouton de l'écran de saisie).
 
 
+### Quelques mots utiles
+
+| Mot | Signification |
+| :--- | :--- |
+| **Table** | Un tableau de la base : une table par type d'information (les pilotes, les épreuves…). Chaque ligne est un élément (un pilote, une épreuve…). |
+| **Colonne** | Une information d'une ligne : le nom d'un pilote, le poids, la date… |
+| **id** | Numéro interne attribué automatiquement à chaque ligne (`1`, `2`, `3`…). Il sert aux liens entre tables. Il n'a pas de sens pour l'utilisateur. |
+| **Clé étrangère** | Une colonne qui contient l'`id` d'une ligne d'une autre table. Exemple : la colonne `piloteId` d'un résultat dit *« ce résultat appartient au pilote numéro 12 »*. |
+| **Suppression en cascade** | Quand on supprime une ligne, les lignes qui en dépendent sont supprimées avec elle (exemple : supprimer un pilote supprime ses résultats). |
+| **Unique** | Deux lignes ne peuvent pas avoir la même valeur dans cette colonne (exemple : deux pilotes ne peuvent pas avoir le même numéro de licence). |
+| **Facultatif (NULL)** | La colonne peut rester vide. |
+| **uuid** | Identifiant universel d'une ligne (une longue suite de lettres et de chiffres). Contrairement à l'`id`, il est identique sur tous les appareils : c'est lui qui permet de reconnaître la même épreuve sur deux téléphones. |
+| **updatedAt** | Date et heure de la dernière modification (en millisecondes depuis 1970). La synchronisation s'en sert pour savoir quelle version est la plus récente. |
+
