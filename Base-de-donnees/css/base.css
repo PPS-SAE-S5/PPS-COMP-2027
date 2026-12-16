@@ -1,0 +1,65 @@
+/* ===== Base : reset, mise en page générale, en-tête ===== */
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--texte);
+  font-family: var(--police);
+  line-height: 1.45;
+}
+
+.conteneur { width: min(1100px, 100% - 32px); margin-inline: auto; }
+
+button, select { font: inherit; color: inherit; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ----- En-tête (ciel) ----- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 0 92px;
+  color: #fff;
+  background:
+    radial-gradient(900px 380px at 85% -10%, rgba(255,138,61,.35), transparent 60%),
+    linear-gradient(180deg, var(--ciel-haut) 0%, var(--ciel-bas) 100%);
+}
+.hero__contenu { position: relative; z-index: 2; }
+.hero__haut { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 30px; }
+.hero__sur-titre { margin: 0 0 4px; font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; opacity: .8; }
+.hero__titre { margin: 0 0 22px; font-size: clamp(2.4rem, 7vw, 4rem); line-height: 1; font-weight: 800; letter-spacing: -.03em; }
+
+/* Décor */
+.hero__ciel { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.hero__relief { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 90px; fill: var(--bg); }
+.hero__aile {
+  position: absolute; right: 6%; top: 34px; width: clamp(120px, 20vw, 230px);
+  color: var(--soleil); filter: drop-shadow(0 10px 24px rgba(0,0,0,.25));
+  animation: planer 7s ease-in-out infinite;
+}
+.nuage { position: absolute; height: 26px; border-radius: 30px; background: rgba(255,255,255,.16); filter: blur(1px); }
+.nuage::before, .nuage::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
+.nuage::before { width: 40px; height: 40px; left: 14px; top: -18px; }
+.nuage::after  { width: 52px; height: 52px; right: 14px; top: -26px; }
+.nuage--1 { width: 140px; left: 8%;  top: 90px;  animation: deriver 38s linear infinite; }
+.nuage--2 { width: 190px; left: 46%; top: 40px;  animation: deriver 52s linear infinite reverse; opacity: .7; }
+.nuage--3 { width: 110px; left: 70%; top: 130px; animation: deriver 44s linear infinite; opacity: .6; }
+
+@keyframes planer  { 0%,100% { transform: translate(0,0) rotate(-3deg); } 50% { transform: translate(-14px,10px) rotate(3deg); } }
+@keyframes deriver { 0% { transform: translateX(-30px); } 50% { transform: translateX(40px); } 100% { transform: translateX(-30px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__aile, .nuage { animation: none; }
+}
+
+/* ----- Pied de page ----- */
+.pied { padding: 28px 0 40px; text-align: center; color: var(--discret); font-size: .8rem; }
+
+@media (max-width: 640px) {
+  .conteneur { width: calc(100% - 24px); }
+  .hero { padding-bottom: 80px; }
+  .hero__haut { margin-bottom: 22px; }
+  .hero__aile { top: 78px; right: 14px; width: 92px; }
+}

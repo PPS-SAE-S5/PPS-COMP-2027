@@ -1,0 +1,70 @@
+/* ===== Couleurs et dimensions : un seul endroit à modifier pour changer l'identité visuelle ===== */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg: #eef3fb;
+  --carte: #ffffff;
+  --carte-2: #f5f8fd;
+  --bordure: #dde5f1;
+  --survol: #eaf1ff;
+
+  /* Texte */
+  --texte: #0f1d33;
+  --discret: #62718a;
+
+  /* Marque */
+  --ciel-haut: #0b1b3a;
+  --ciel-bas: #2f7be0;
+  --accent: #2f7be0;
+  --accent-texte: #ffffff;
+  --soleil: #ff8a3d;
+
+  /* États */
+  --erreur: #d92d3a;
+  --live: #ff4d5e;
+
+  /* Podium */
+  --or: #b7791f;      --or-fond: rgba(245,179,1,.20);    --or-vif: #f5b301;
+  --argent: #55657d;  --argent-fond: rgba(148,163,184,.26); --argent-vif: #a5b4c8;
+  --bronze: #b4541a;  --bronze-fond: rgba(230,126,34,.18);  --bronze-vif: #e0833a;
+
+  /* Catégories */
+  --pompier-fond: rgba(217,45,58,.12);  --pompier-texte: #b4232f;
+  --open-fond: rgba(47,123,224,.13);    --open-texte: #1f5fba;
+
+  /* Forme */
+  --rayon: 16px;
+  --ombre: 0 1px 2px rgba(15,29,51,.06), 0 10px 30px -12px rgba(15,29,51,.18);
+  --police: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #08101f;
+  --carte: #111c33;
+  --carte-2: #0e182c;
+  --bordure: #1f2d4a;
+  --survol: #17264a;
+
+  --texte: #e9eefb;
+  --discret: #93a3c0;
+
+  --ciel-haut: #050b18;
+  --ciel-bas: #1b4f9c;
+  --accent: #5ea3ff;
+  --accent-texte: #08101f;
+  --soleil: #ffa05c;
+
+  --erreur: #ff7a85;
+
+  --or: #ffd166;      --or-fond: rgba(245,179,1,.16);
+  --argent: #cbd5e6;  --argent-fond: rgba(165,180,200,.14);
+  --bronze: #ffa56a;  --bronze-fond: rgba(224,131,58,.16);
+
+  --pompier-fond: rgba(255,122,133,.16); --pompier-texte: #ffaab1;
+  --open-fond: rgba(94,163,255,.16);     --open-texte: #9cc6ff;
+
+  --ombre: 0 1px 2px rgba(0,0,0,.3), 0 14px 34px -14px rgba(0,0,0,.6);
+}
