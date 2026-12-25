@@ -3,6 +3,7 @@ package com.pps.parapente.service;
 import com.pps.parapente.model.Categorie;
 import com.pps.parapente.model.Pilote;
 import com.pps.parapente.util.CategorieConfig;
+import com.pps.parapente.util.Csv;
 import com.pps.parapente.util.MessageErreurUtil;
 import com.pps.parapente.util.Xlsx;
 
@@ -22,7 +23,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Import des pilotes depuis le fichier Excel des réponses au Google Form d'inscription (issue #48).
+ * Import des pilotes depuis les réponses au Google Form d'inscription, en .xlsx ou en .csv
  * Les pilotes déjà enregistrés (même numéro de licence) ne sont jamais modifiés.
  */
 public class ImportPilotesService {
@@ -40,8 +41,9 @@ public class ImportPilotesService {
         EMAIL("email", "e mail", "adresse e mail", "adresse email", "adresse mail", "mail"),
         NAISSANCE("annee de naissance", "date de naissance", "annee naissance"),
         GENRE("genre", "sexe"),
-        NUMERO("numero de pilote", "n de pilote", "numero pilote", "n pilote", "dossard"),
-        CATEGORIE("categorie");
+        NUMERO("numero de pilote", "n de pilote", "numero pilote", "n pilote", "dossard", "numero de dossard"),
+        CATEGORIE("categorie"),
+        POMPIER("pompier");   // « Etes-vous pompier ? » : oui ou non
 
         private final List<String> titres;
 
@@ -50,10 +52,19 @@ public class ImportPilotesService {
 
     private static final Pattern ANNEE = Pattern.compile("(19|20)\\d{2}");
 
-    private final PiloteService piloteService = new PiloteService();
+    /** Début des questions du Google Form : « Quel est votre nom ? » -> « nom » */
+    private static final Pattern QUESTION = Pattern.compile("^(quel(le)? est votre|etes vous) ");
 
+    private final PiloteService piloteService;
+
+    public ImportPilotesService() { this(new PiloteService()); }
+
+    ImportPilotesService(PiloteService piloteService) { this.piloteService = piloteService; }
+
+    /** Importe un fichier .csv ou .xlsx, selon son extension. */
     public Bilan importer(Path fichier) throws IOException, SQLException {
-        return importer(Xlsx.lire(fichier));
+        boolean csv = fichier.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".csv");
+        return importer(csv ? Csv.lire(fichier) : Xlsx.lire(fichier));
     }
 
     Bilan importer(List<List<String>> lignes) throws SQLException {
@@ -103,6 +114,7 @@ public class ImportPilotesService {
         for (int i = 0; i < entetes.size(); i++) {
             // les précisions entre parenthèses sont ignorées : « Poids (kg) » -> « poids »
             String titre = normaliser(entetes.get(i).replaceAll("\\(.*?\\)", " ").replace("*", " "));
+            titre = QUESTION.matcher(titre).replaceFirst("");
             for (Colonne c : Colonne.values()) {
                 if (c.titres.contains(titre)) colonnes.putIfAbsent(c, i);
             }
@@ -131,11 +143,22 @@ public class ImportPilotesService {
         p.setGenre(lireGenre(v.get(Colonne.GENRE)));
         p.setNumeroPilote(lireNumero(v.get(Colonne.NUMERO)));
         String categorie = normaliser(v.get(Colonne.CATEGORIE));
-        if (categorie.isEmpty()) p.setCategorie(CategorieConfig.deduire(p.getNumeroPilote()));
+        if (categorie.isEmpty()) p.setCategorie(lirePompier(v.get(Colonne.POMPIER), p.getNumeroPilote()));
         else if (categorie.startsWith("open")) p.setCategorie(Categorie.OPEN);
         else if (categorie.startsWith("pompier")) p.setCategorie(Categorie.POMPIER);
         else throw new IllegalArgumentException("catégorie inconnue « " + v.get(Colonne.CATEGORIE) + " ».");
         return p;
+    }
+
+    /** Réponse à « Etes-vous pompier ? » ; sans réponse, la catégorie est déduite du numéro de pilote. */
+    private static Categorie lirePompier(String s, Integer numeroPilote) {
+        return switch (normaliser(s)) {
+            case "" -> CategorieConfig.deduire(numeroPilote);
+            case "oui", "o", "yes", "y", "vrai", "true", "1" -> Categorie.POMPIER;
+            case "non", "n", "no", "faux", "false", "0" -> Categorie.OPEN;
+            default -> throw new IllegalArgumentException(
+                    "réponse « " + s + " » à « Etes-vous pompier ? » inconnue (oui ou non).");
+        };
     }
 
     private static Double lirePoids(String s) {

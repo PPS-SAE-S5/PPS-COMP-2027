@@ -10,7 +10,7 @@
             <Button text="&#8592; Retour" styleClass="bouton-secondaire" onAction="#retour"/>
             <Label text="Gestion des pilotes" style="-fx-font-size:18px; -fx-font-weight:bold;"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="Importer depuis Excel" styleClass="bouton-secondaire" onAction="#importerExcel"/>
+            <Button text="Importer (Excel ou CSV)" styleClass="bouton-secondaire" onAction="#importerPilotes"/>
         </HBox>
     </top>
     <center>

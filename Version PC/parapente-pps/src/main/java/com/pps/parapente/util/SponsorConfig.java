@@ -3,6 +3,7 @@ package com.pps.parapente.util;
 import com.pps.parapente.model.Sponsor;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
@@ -15,6 +16,9 @@ import java.util.Optional;
 
 /**
  * Liste des sponsors
+ *
+ * 1. Si sponsors.csv existe dans le dossier de données, c'est lui qui compte (vide : aucun sponsor)
+ * 2. Sinon, la liste livrée dans le .jar est utilisée (même règle que la version mobile)
  */
 public final class SponsorConfig {
 
@@ -24,13 +28,26 @@ public final class SponsorConfig {
     /** Logos livrés dans le .jar, utilisés quand le dossier sponsors/ des données ne contient pas le fichier */
     private static final String RESSOURCES_LOGOS = "/com/pps/parapente/sponsors/";
 
+    /** Liste livrée dans le .jar, utilisée quand le dossier de données n'a pas de sponsors.csv */
+    private static final String LISTE_LIVREE = RESSOURCES_LOGOS + "sponsors.csv";
+
     private static final Charset WINDOWS_1252 = Charset.forName("windows-1252");
 
     private SponsorConfig() {}
 
     /** Sponsors */
     public static List<Sponsor> charger() {
-        return charger(FICHIER);
+        return Files.exists(FICHIER) ? charger(FICHIER) : chargerListeLivree();
+    }
+
+    /** Sponsors livrés avec l'application */
+    static List<Sponsor> chargerListeLivree() {
+        try (InputStream flux = SponsorConfig.class.getResourceAsStream(LISTE_LIVREE)) {
+            if (flux == null) return new ArrayList<>();
+            return analyser(new String(flux.readAllBytes(), StandardCharsets.UTF_8).lines().toList());
+        } catch (IOException e) {
+            return new ArrayList<>();
+        }
     }
 
     /** Lit le fichier donné et si fichier absent alors ça veut dire aucun sponsor */

@@ -210,12 +210,12 @@ public class GestionPilotesController {
         }
     }
     
-    /** Import des réponses au formulaire d'inscription (issue #48). */
+    /** Import des réponses au formulaire d'inscription en .xlsx ou .csv */
     @FXML
-    private void importerExcel() {
+    private void importerPilotes() {
         FileChooser choix = new FileChooser();
         choix.setTitle("Importer des pilotes");
-        choix.getExtensionFilters().add(new FileChooser.ExtensionFilter("Classeur Excel (*.xlsx)", "*.xlsx"));
+        choix.getExtensionFilters().add(new FileChooser.ExtensionFilter("Excel ou CSV (*.xlsx, *.csv)", "*.xlsx", "*.csv"));
         File fichier = choix.showOpenDialog(tablePilotes.getScene().getWindow());
         if (fichier == null) return;
         try {
@@ -226,7 +226,7 @@ public class GestionPilotesController {
         } catch (IllegalArgumentException e) {
             afficherErreur(e.getMessage());
         } catch (IOException e) {
-            afficherErreur("Impossible de lire ce fichier. Vérifiez qu'il s'agit d'un classeur .xlsx.");
+            afficherErreur("Impossible de lire ce fichier. Vérifiez qu'il s'agit d'un fichier .xlsx ou .csv.");
         } catch (SQLException e) {
             afficherErreur("Erreur d'import : " + MessageErreurUtil.traduire(e));
         }
